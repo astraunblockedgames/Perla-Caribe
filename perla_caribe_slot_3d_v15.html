@@ -1,0 +1,2455 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#087f9d">
+  <title>Perla Caribe · Arcade 3D V15</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --cyan: #00c3dc;
+      --cyan-light: #65f0f4;
+      --blue: #087da5;
+      --navy: #052d47;
+      --ink: #071d2c;
+      --gold: #ffd86c;
+      --cream: #fff3cd;
+      --red: #ef3153;
+      --green: #2abf8d;
+      --aqua: #81fff0;
+      --panel: rgba(3, 25, 43, .94);
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 14px 8px 26px;
+      color: #fff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 18%, rgba(255,255,255,.92), transparent 25rem),
+        radial-gradient(ellipse at 88% 78%, rgba(251,127,204,.45), transparent 29rem),
+        linear-gradient(145deg, #f8d5c7 0%, #d7eff2 48%, #ead4f7 100%);
+    }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+
+    .scene { width: min(760px, 100%); margin: 0 auto; perspective: 1600px; }
+    .cabinet {
+      position: relative;
+      isolation: isolate;
+      padding: 15px 15px 0;
+      overflow: hidden;
+      border: 4px solid #07566e;
+      border-radius: 39px 39px 25px 25px;
+      background:
+        linear-gradient(90deg, rgba(0,40,59,.42), transparent 10%, transparent 90%, rgba(0,40,59,.4)),
+        linear-gradient(135deg, #8afff4 0%, #19cbe0 13%, #0587a8 50%, #08708f 84%, #53dfe5 100%);
+      box-shadow:
+        0 17px 0 #06455b,
+        0 30px 52px rgba(0,26,47,.48),
+        inset 0 3px 4px rgba(255,255,255,.75),
+        inset 0 -12px 20px rgba(0,39,58,.38);
+      transform: rotateY(-1deg) rotateX(1deg);
+      transform-style: preserve-3d;
+    }
+    .cabinet::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 7px;
+      border: 1px solid rgba(255,255,255,.36);
+      border-radius: 26px 26px 16px 16px;
+      pointer-events: none;
+    }
+    .topper {
+      display: grid;
+      grid-template-columns: 52px 1fr 52px;
+      align-items: center;
+      gap: 9px;
+      width: 93%;
+      margin: 0 auto 13px;
+      padding: 7px 10px;
+      border: 3px solid #06475e;
+      border-radius: 17px;
+      background: linear-gradient(180deg, #07334e, #061d31 72%, #020e1a);
+      box-shadow: 0 5px 0 #033044, inset 0 2px 3px rgba(255,255,255,.17), 0 0 18px rgba(1,38,64,.38), 0 0 28px rgba(0,225,230,.12);
+      transform: translateZ(14px);
+    }
+    .speaker {
+      width: 37px;
+      height: 37px;
+      justify-self: center;
+      border: 4px solid #0b5b79;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #07131d 0 28%, #03101a 31% 57%, #16465e 60% 68%, #030c15 71%);
+      box-shadow: 0 0 0 2px rgba(91,231,244,.25), inset 0 2px 5px #000;
+    }
+    .marquee {
+      min-width: 0;
+      text-align: center;
+      padding: 5px 4px 7px;
+      border: 1px solid #e4ba55;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #154f69, #071c32);
+      box-shadow: inset 0 0 16px rgba(0,201,232,.28), 0 0 13px rgba(255,210,100,.28);
+      position: relative;
+      overflow: hidden;
+    }
+    .marquee strong {
+      display: block;
+      color: #ffe48b;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.05rem, 4.3vw, 1.65rem);
+      line-height: 1;
+      letter-spacing: .12em;
+      text-shadow: 0 2px #9a401d, 0 0 10px rgba(255,190,68,.65);
+      white-space: nowrap;
+    }
+    .marquee span { display: block; margin-top: 4px; color: #9af4f5; font-size: .53rem; font-weight: 900; letter-spacing: .25em; }
+    .marquee::before, .marquee::after { content: "✦"; position: absolute; top: 50%; color: #fff0a0; font-size: 15px; text-shadow: 0 0 9px #ffd65f; transform: translateY(-50%); }
+    .marquee::before { left: 8px; }
+    .marquee::after { right: 8px; }
+
+    .screen-bay {
+      position: relative;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) 32px;
+      align-items: stretch;
+      gap: 6px;
+      transform: translateZ(8px);
+    }
+    .side-art {
+      position: relative;
+      overflow: hidden;
+      min-height: 590px;
+      border: 2px solid rgba(0,50,73,.8);
+      border-radius: 12px;
+      background: linear-gradient(180deg, #0687aa, #05b9cf 45%, #e7d28f 72%, #087b9a);
+      box-shadow: inset 0 0 12px rgba(0,0,0,.4), inset 1px 0 3px rgba(255,255,255,.55);
+    }
+    .side-art::before {
+      content: "";
+      position: absolute;
+      left: 50%; top: 21%;
+      width: 3px; height: 38%;
+      background: linear-gradient(#215c39, #986b32);
+      transform: rotate(-17deg);
+      transform-origin: top;
+      box-shadow: 0 0 5px rgba(0,0,0,.3);
+    }
+    .side-art::after {
+      content: "";
+      position: absolute;
+      left: 4px; right: 4px; bottom: 17%; height: 16%;
+      border-radius: 50% 50% 0 0;
+      background: repeating-linear-gradient(165deg, transparent 0 8px, rgba(255,255,255,.23) 9px 10px, transparent 11px 17px);
+      opacity: .9;
+    }
+    .palm-leaf {
+      position: absolute;
+      top: 18%; left: 48%;
+      width: 6px; height: 75px;
+      border-radius: 100%;
+      background: #236d48;
+      transform-origin: bottom center;
+      box-shadow: 0 0 1px #e4e6a1;
+    }
+    .palm-leaf::before, .palm-leaf::after {
+      content: "";
+      position: absolute;
+      bottom: 43px; left: -22px;
+      width: 48px; height: 18px;
+      border-radius: 100% 0 100% 0;
+      background: linear-gradient(130deg, #70ba5c, #1d7147);
+      transform: rotate(-25deg);
+    }
+    .palm-leaf::after { left: -20px; transform: rotate(25deg) scaleX(-1); }
+    .leaf-two { transform: rotate(40deg); top: 24%; left: 35%; height: 57px; }
+    .sun { position: absolute; top: 7%; left: 20%; width: 18px; height: 18px; border-radius: 50%; background: #ffd76f; box-shadow: 0 0 12px #fff0a0; }
+    .wave { position: absolute; left: -35%; width: 170%; height: 22px; bottom: 30%; border-top: 2px solid rgba(255,255,255,.4); border-radius: 50%; transform: rotate(-10deg); }
+    .right-art { transform: scaleX(-1); }
+
+    .screen-frame {
+      min-width: 0;
+      padding: 8px;
+      border: 4px solid #032b43;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #122b3b, #020b14 45%, #1b4456);
+      box-shadow: 0 0 0 2px rgba(126,241,247,.48), inset 0 0 22px #000, 0 8px 0 #044259, 0 0 22px rgba(28,220,231,.18);
+    }
+    .screen {
+      position: relative;
+      min-height: 590px;
+      overflow: hidden;
+      padding: 12px 11px 13px;
+      border: 2px solid #4de4e9;
+      border-radius: 7px;
+      color: #f9fbff;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(99,241,238,.3), transparent 50%),
+        linear-gradient(180deg, #076083 0%, #087da4 31%, #0b7090 62%, #063954 100%);
+      box-shadow: inset 0 0 27px rgba(0,11,30,.62), 0 0 18px rgba(39,225,230,.46);
+    }
+    .screen::before {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      inset: 0;
+      opacity: .11;
+      background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.45) 4px, transparent 5px);
+      mix-blend-mode: screen;
+    }
+    .screen > * { position: relative; z-index: 1; }
+    .screen-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 9px;
+    }
+    .screen-brand { color: #fff1a7; font: 900 clamp(.75rem, 3.2vw, 1.08rem)/1 Georgia, serif; letter-spacing: .12em; text-shadow: 0 2px 3px #502d1e; }
+    .screen-subtitle { margin-top: 4px; color: #a7f8f2; font-size: .52rem; letter-spacing: .15em; font-weight: 900; }
+    .jackpot-window {
+      padding: 5px 8px;
+      border: 1px solid #ffd26b;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #390e20, #130919);
+      box-shadow: 0 0 10px rgba(255,202,79,.2), inset 0 0 8px rgba(255,69,55,.15);
+      text-align: right;
+    }
+    .jackpot-window span { display: block; color: #ffd77d; font-size: .47rem; font-weight: 900; letter-spacing: .12em; }
+    .jackpot-window strong { display: block; color: #ff6d4c; font: 900 .95rem/1.1 ui-monospace, monospace; text-shadow: 0 0 8px rgba(255,63,45,.55); }
+    .screen-head-tools { display: flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; }
+    .sound-toggle {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+      flex: 0 0 36px; width: 36px; height: 36px; min-width: 36px; padding: 2px;
+      border: 2px solid #6be7ed; border-radius: 6px; color: #fff3bd; cursor: pointer;
+      background: linear-gradient(180deg, #176b84, #062c48 72%, #021a2d);
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.32), 0 2px 0 #031522, 0 0 8px rgba(61,229,231,.18);
+      transition: filter .12s, transform .12s, box-shadow .12s;
+    }
+    .sound-toggle:hover { filter: brightness(1.16); }
+    .sound-toggle:active { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(0,0,0,.42), 0 0 0 #031522; }
+    .sound-toggle[aria-pressed="false"] { border-color: #9ab5bd; color: #c1d0d5; background: linear-gradient(180deg, #465b66, #182f3a 75%, #0c202a); }
+    .sound-glyph { font: 900 1.05rem/1 ui-sans-serif, system-ui, sans-serif; }
+    .sound-state { margin-top: 1px; font: 900 .39rem/1 ui-monospace, monospace; letter-spacing: .05em; }
+    @media (max-width: 380px) {
+      .screen-head-tools { gap: 3px; }
+      .sound-toggle { flex-basis: 31px; width: 31px; min-width: 31px; height: 33px; }
+      .jackpot-window { padding: 4px 5px; }
+      .jackpot-window span { font-size: .41rem; }
+      .jackpot-window strong { font-size: .78rem; }
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 7px;
+      margin-bottom: 9px;
+    }
+    .hud-box {
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid rgba(255,236,163,.67);
+      border-radius: 6px;
+      background: linear-gradient(180deg, rgba(2,34,52,.91), rgba(4,22,37,.9));
+      box-shadow: inset 0 1px rgba(255,255,255,.16), 0 2px 0 rgba(0,0,0,.25);
+    }
+    .hud-label { display: block; color: #9be9ef; font-size: .52rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+    .hud-value { display: block; margin-top: 2px; color: #ffe17e; font: 900 clamp(1.1rem, 5vw, 1.55rem)/1.1 ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .hud-small { display: block; margin-top: 2px; color: #b6dce5; font-size: .5rem; }
+
+    .screen-label {
+      margin: 0 0 7px;
+      color: #fff0ac;
+      text-align: center;
+      font-size: .59rem;
+      font-weight: 950;
+      letter-spacing: .2em;
+      text-shadow: 0 1px 3px #00344a;
+    }
+    .reel-bezel {
+      padding: 7px;
+      border: 3px solid #a8e8e7;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #d6f1db, #8cc9c1 35%, #287f91 100%);
+      box-shadow: inset 0 2px 6px rgba(0,0,0,.3), 0 4px 0 #06374e, 0 7px 13px rgba(0,0,0,.25);
+      transform: perspective(800px) rotateX(2deg);
+    }
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(4px, 1.4vw, 7px);
+      transform-style: preserve-3d;
+    }
+    .slot-cell {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.94);
+      border-radius: 7px;
+      background: linear-gradient(145deg, #fffef7 0%, #f6edda 58%, #bdb49e 100%);
+      box-shadow: 0 4px 0 #817866, 0 7px 10px rgba(0,0,0,.31), inset 0 2px 4px #fff;
+      transform: translateZ(6px);
+    }
+    .slot-cell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(255,255,255,.35), transparent 40%, rgba(39,27,10,.08));
+    }
+    .symbol-art { display: block; width: 88%; height: 88%; filter: drop-shadow(0 3px 2px rgba(0,0,0,.2)); }
+    .slot-cell.spinning { animation: tumble .19s linear infinite; }
+    .slot-cell.spinning .symbol-art { filter: blur(1px) saturate(1.3); }
+    @keyframes tumble { 0% { transform: translateY(-3px) rotateX(0deg); } 50% { transform: translateY(3px) rotateX(180deg); } 100% { transform: translateY(-3px) rotateX(360deg); } }
+    .slot-cell.winning {
+      z-index: 2;
+      border-color: #fff6a6;
+      background: linear-gradient(145deg, #fff6c1, #ffdc70 70%, #e8a63e);
+      box-shadow: 0 4px 0 #a56424, 0 0 0 2px #fff2a1, 0 0 18px rgba(255,217,93,.95), inset 0 2px 3px #fff;
+      animation: winPulse .65s ease-in-out infinite alternate;
+    }
+    @keyframes winPulse { to { filter: brightness(1.17); transform: translateZ(11px) scale(1.045); } }
+
+    .result {
+      min-height: 38px;
+      display: grid;
+      place-items: center;
+      padding: 8px 4px 3px;
+      color: #e2fbff;
+      text-align: center;
+      font-size: .7rem;
+      line-height: 1.35;
+      font-weight: 850;
+    }
+    .result.win { color: #fff0a2; text-shadow: 0 0 10px rgba(255,211,85,.48); }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; }
+    .arcade-btn {
+      min-width: 0;
+      padding: 10px 6px;
+      border: 1px solid rgba(255,255,255,.45);
+      border-radius: 7px;
+      color: #082438;
+      font-size: .68rem;
+      font-weight: 950;
+      letter-spacing: .035em;
+      cursor: pointer;
+      transition: transform .14s, filter .14s, opacity .14s;
+      box-shadow: 0 3px 0 rgba(0,0,0,.36), inset 0 1px rgba(255,255,255,.6);
+    }
+    .arcade-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.09); }
+    .arcade-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.36); }
+    .arcade-btn:disabled { opacity: .42; cursor: not-allowed; filter: saturate(.5); }
+    .btn-spin { background: linear-gradient(180deg, #fff2a8, #f9b832); }
+    .btn-daily { background: linear-gradient(180deg, #fff2aa, #f4bc4a); }
+    .btn-reset { grid-column: 1 / -1; padding: 7px; background: linear-gradient(180deg, #b5dce9, #6d9db3); }
+    .play-help { margin: 7px 0 0; color: #bde6e9; text-align: center; font-size: .53rem; line-height: 1.45; }
+    .daily-reward {
+      display: grid;
+      grid-template-columns: 39px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 9px;
+      padding: 8px 9px;
+      border: 1px solid rgba(255,226,137,.78);
+      border-radius: 8px;
+      background: linear-gradient(115deg, rgba(89,52,10,.94), rgba(31,43,49,.97) 53%, rgba(5,70,83,.96));
+      box-shadow: inset 0 1px rgba(255,255,255,.25), 0 3px 0 rgba(0,0,0,.25), 0 0 13px rgba(255,194,71,.13);
+    }
+    .daily-icon {
+      display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px;
+      color: #6a3504; font-size: 1.35rem; font-weight: 1000;
+      background: linear-gradient(145deg, #fff6bd, #f2b83d 65%, #b96c1c);
+      box-shadow: inset 0 2px 3px rgba(255,255,255,.85), 0 3px 0 #6e4214;
+    }
+    .daily-copy { min-width: 0; }
+    .daily-kicker { display:block; color:#ffe59b; font-size:.48rem; font-weight:1000; letter-spacing:.13em; }
+    .daily-copy strong { display:block; color:#fff5cb; font:1000 clamp(.9rem, 3.8vw, 1.13rem)/1.15 ui-monospace,monospace; text-shadow:0 1px 5px rgba(255,204,82,.35); }
+    .daily-copy small { display:block; margin-top:2px; color:#c7e9e9; font-size:.48rem; line-height:1.3; }
+    .daily-chip { padding:5px 6px; border:1px solid rgba(168,255,226,.5); border-radius:99px; color:#baffdf; background:rgba(7,88,68,.55); font-size:.45rem; font-weight:1000; letter-spacing:.08em; white-space:nowrap; }
+    .daily-chip.waiting { color:#ffe8a6; border-color:rgba(255,226,137,.5); background:rgba(94,59,12,.55); }
+    .machine-footnote { margin:6px 0 0; color:rgba(210,240,244,.72); text-align:center; font-size:.46rem; letter-spacing:.02em; }
+    .small-stats { display: flex; justify-content: space-between; gap: 6px; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(211,250,255,.24); color: #c5eaf0; font-size: .52rem; }
+    .small-stats strong { color: #ffe48b; }
+
+    /* Pantalla de doble o nada: ocupa el mismo monitor que la cuadrícula. */
+    .bonus-view {
+      min-height: 400px;
+      padding: 12px 8px 8px;
+      border: 2px solid rgba(255,230,151,.75);
+      border-radius: 9px;
+      background: radial-gradient(circle at 50% 0%, rgba(22,120,143,.28), transparent 55%), linear-gradient(155deg, rgba(4,40,61,.98), rgba(3,19,37,.99));
+      box-shadow: inset 0 0 24px rgba(0,0,0,.5), 0 3px 0 rgba(0,0,0,.28), 0 0 16px rgba(28,208,225,.12);
+    }
+    .bonus-title { margin: 0; color: #ffe394; text-align: center; font: 900 1.05rem/1.2 Georgia, serif; letter-spacing: .09em; }
+    .bonus-subtitle { margin: 5px 0 10px; color: #b9ecf0; text-align: center; font-size: .63rem; }
+    .bonus-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .bonus-meter { padding: 7px; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; background: rgba(255,255,255,.07); text-align: center; }
+    .bonus-meter span { display: block; color: #a7dce5; font-size: .52rem; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; }
+    .bonus-meter strong { display: block; margin-top: 2px; color: #ffe18a; font: 900 1.1rem/1.1 ui-monospace, monospace; }
+    .card-stage { display: grid; place-items: center; padding: 15px 0 10px; perspective: 1000px; }
+    .playing-card { width: 136px; height: 188px; position: relative; transform-style: preserve-3d; transition: transform .62s cubic-bezier(.2,.8,.2,1); }
+    .playing-card.flipped { transform: rotateY(180deg); }
+    .card-side { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .card-back { transform: rotateY(0deg) translateZ(1px); border: 5px solid #e5d7ff; color: #f9e9a1; font: 900 2.8rem Georgia, serif; background: repeating-linear-gradient(45deg, #0e6691 0 7px, #07446e 7px 14px); box-shadow: inset 0 0 0 3px #07304c, inset 0 0 20px rgba(255,255,255,.2), 0 9px 18px rgba(0,0,0,.4); }
+    .card-front { transform: rotateY(180deg) translateZ(1px); border: 4px solid #fff; background: linear-gradient(145deg, #fff, #e8e9ed); color: #1b2230; box-shadow: inset 0 0 0 1px #bfc5cd, 0 9px 18px rgba(0,0,0,.4); }
+    .card-front.red { color: #d71940; }
+    .card-rank { position: absolute; top: 7px; left: 9px; font-size: 1.08rem; font-weight: 950; line-height: 1; }
+    .card-suit { font-size: 4.7rem; line-height: .95; text-shadow: 0 2px 0 rgba(0,0,0,.1); }
+    .card-color-label { margin-top: 4px; padding: 3px 7px; border-radius: 4px; color: #fff; background: #252b35; font-size: .55rem; font-weight: 1000; letter-spacing: .15em; }
+    .card-front.red .card-color-label { background: #d71940; }
+    .card-front.black .card-color-label { background: #171b24; }
+    .card-bottom { position: absolute; right: 9px; bottom: 7px; font-size: 1rem; font-weight: 950; transform: rotate(180deg); }
+    .card-message { min-height: 38px; margin: 0 0 8px; color: #fff0c1; text-align: center; font-size: .68rem; font-weight: 850; line-height: 1.4; }
+    .card-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .btn-red { color: #fff; background: linear-gradient(180deg, #ff7583, #ca1c48); }
+    .btn-black { color: #fff; background: linear-gradient(180deg, #687282, #151d2b); }
+    .btn-save { background: linear-gradient(180deg, #b5fff1, #33cdb9); }
+    .btn-collect { background: linear-gradient(180deg, #fff2a8, #f4b73e); }
+    .bonus-note { margin: 9px 0 0; color: #a9d8e2; text-align: center; font-size: .54rem; line-height: 1.45; }
+
+    .payout-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 9px;
+      padding: 6px;
+      border: 1px solid rgba(255,220,128,.5);
+      border-radius: 6px;
+      background: rgba(1,25,42,.66);
+    }
+    .payout-item { text-align: center; color: #c7e9ed; font-size: .5rem; line-height: 1.3; }
+    .payout-item strong { display: block; color: #ffe18b; font-size: .62rem; }
+
+    .deck {
+      position: relative;
+      width: 94%;
+      margin: 14px auto 0;
+      padding: 9px 12px 12px;
+      border: 3px solid #04506a;
+      border-bottom: 0;
+      border-radius: 21px 21px 0 0;
+      background: linear-gradient(180deg, #20d2d6, #08718e 65%, #04445e);
+      box-shadow: inset 0 3px 4px rgba(255,255,255,.4), 0 -3px 10px rgba(0,41,59,.35);
+      transform: translateZ(16px) rotateX(5deg);
+    }
+    .deck-label { margin-bottom: 7px; color: #d4ffff; text-align: center; font-size: .5rem; font-weight: 950; letter-spacing: .22em; text-shadow: 0 1px 2px #06435c; }
+    .deck-buttons { display: flex; justify-content: center; align-items: center; gap: clamp(14px, 6vw, 30px); }
+    .deck-button { width: 23px; height: 23px; border: 3px solid rgba(2,48,68,.7); border-radius: 50%; box-shadow: inset 0 2px 3px rgba(255,255,255,.8), 0 3px 0 #034158, 0 5px 5px rgba(0,0,0,.35); }
+    .deck-button:nth-child(1) { background: radial-gradient(circle at 35% 25%, #fff4ad, #ed9e2c 65%); }
+    .deck-button:nth-child(2) { background: radial-gradient(circle at 35% 25%, #ffc0c8, #db284d 65%); }
+    .deck-button:nth-child(3) { background: radial-gradient(circle at 35% 25%, #c5fff5, #13a5bb 65%); }
+    .deck-button:nth-child(4) { background: radial-gradient(circle at 35% 25%, #e3c9ff, #7748bd 65%); }
+    .deck-button:nth-child(5) { background: radial-gradient(circle at 35% 25%, #fff8b2, #d8c12d 65%); }
+
+    .pedestal {
+      position: relative;
+      width: 87%;
+      min-height: 120px;
+      margin: 0 auto;
+      padding: 17px 28px 23px;
+      border: 4px solid #061a26;
+      border-top: 0;
+      border-radius: 0 0 35px 35px;
+      background: linear-gradient(90deg, #020a10, #111b22 18%, #03090f 50%, #17232b 82%, #02090f);
+      box-shadow: 0 14px 22px rgba(0,0,0,.35), inset 0 2px 3px rgba(255,255,255,.1);
+    }
+    .coin-return {
+      width: 74%;
+      height: 30px;
+      margin: 0 auto;
+      border: 4px solid #101e28;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #06101a, #01060b);
+      box-shadow: inset 0 4px 9px #000, 0 0 0 1px #275168, 0 0 12px rgba(22,165,204,.32);
+    }
+    .pedestal-brand { margin-top: 13px; color: #6fa7b4; text-align: center; font: 900 .58rem Georgia, serif; letter-spacing: .22em; }
+    .footnote { margin: 13px 0 0; color: #31536a; text-align: center; font-size: .65rem; font-weight: 700; }
+
+    @media (max-width: 520px) {
+      body { padding: 7px 4px 18px; }
+      .cabinet { padding: 10px 8px 0; border-radius: 27px 27px 18px 18px; }
+      .topper { grid-template-columns: 34px 1fr 34px; gap: 5px; width: 96%; padding: 6px; }
+      .speaker { width: 28px; height: 28px; border-width: 3px; }
+      .screen-bay { grid-template-columns: 18px minmax(0,1fr) 18px; gap: 3px; }
+      .side-art { min-height: 555px; }
+      .screen-frame { padding: 5px; border-width: 3px; }
+      .screen { min-height: 555px; padding: 9px 7px 10px; }
+      .hud-box { padding: 5px 6px; }
+      .reel-bezel { padding: 5px; border-width: 2px; }
+      .slot-grid { gap: 4px; }
+      .slot-cell { border-radius: 5px; box-shadow: 0 3px 0 #817866, 0 4px 5px rgba(0,0,0,.24), inset 0 2px 3px #fff; }
+      .arcade-btn { padding: 9px 4px; font-size: .61rem; }
+      .bonus-view { padding: 10px 6px 8px; }
+      .pedestal { width: 90%; min-height: 105px; padding-top: 14px; }
+    }
+    @media (max-width: 360px) {
+      .screen-bay { grid-template-columns: 12px minmax(0,1fr) 12px; gap: 2px; }
+      .side-art { min-height: 530px; }
+      .screen { padding-inline: 5px; }
+      .screen-brand { letter-spacing: .06em; }
+      .hud { gap: 4px; }
+      .hud-label { font-size: .47rem; }
+      .hud-value { font-size: 1rem; }
+      .playing-card { width: 112px; height: 156px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
+
+    /* V7 — volumen 3D reforzado: carcasa, pantalla, matriz y controles */
+    body {
+      background:
+        radial-gradient(ellipse at 50% 8%, rgba(255,255,255,.98), transparent 25rem),
+        radial-gradient(ellipse at 9% 42%, rgba(45,191,218,.26), transparent 24rem),
+        radial-gradient(ellipse at 92% 70%, rgba(239,120,190,.34), transparent 27rem),
+        linear-gradient(145deg, #f8d7c8 0%, #d2edf1 48%, #e8d5f6 100%);
+      perspective: 1800px;
+    }
+    .scene {
+      position: relative;
+      width: min(590px, 100%);
+      perspective: 1800px;
+      perspective-origin: 50% 32%;
+      transform-style: preserve-3d;
+      isolation: isolate;
+    }
+    .scene::before {
+      content: "";
+      position: absolute;
+      z-index: -2;
+      left: 7%; right: 2%; bottom: 1px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(0,31,49,.34), rgba(0,31,49,.12) 48%, transparent 74%);
+      filter: blur(9px);
+      transform: translateZ(-42px) rotateX(76deg);
+    }
+    .cabinet {
+      overflow: visible;
+      transform: perspective(1500px) rotateY(-4deg) rotateX(1.8deg);
+      transform-origin: 50% 55%;
+      transform-style: preserve-3d;
+      box-shadow:
+        5px 8px 0 #07516a,
+        10px 14px 0 #043e55,
+        15px 20px 0 #032f43,
+        0 31px 48px rgba(0,22,39,.45),
+        inset 0 3px 4px rgba(255,255,255,.82),
+        inset 0 -14px 22px rgba(0,39,58,.42);
+    }
+    .cabinet::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 31px;
+      right: -23px;
+      bottom: 19px;
+      width: 25px;
+      border: 2px solid #03445b;
+      border-left: 0;
+      border-radius: 0 22px 18px 0;
+      background: linear-gradient(90deg, #087b98 0%, #04516e 46%, #022d44 100%);
+      box-shadow: 5px 8px 0 #032d40, 10px 14px 20px rgba(0,0,0,.24), inset -5px 0 8px rgba(0,0,0,.27);
+      transform: translateZ(-8px) skewY(1.5deg);
+      transform-origin: left center;
+      pointer-events: none;
+    }
+    .cabinet::before { z-index: 5; }
+    .topper {
+      transform: translateZ(28px) rotateX(-2deg);
+      box-shadow:
+        0 7px 0 #033044,
+        0 11px 16px rgba(0,0,0,.36),
+        inset 0 2px 3px rgba(255,255,255,.2),
+        0 0 25px rgba(0,225,230,.2);
+    }
+    .speaker {
+      box-shadow: 0 0 0 3px rgba(91,231,244,.28), 0 4px 0 #02101b, inset 0 3px 7px #000, 0 0 12px rgba(0,0,0,.5);
+    }
+    .screen-bay {
+      grid-template-columns: 43px minmax(0, 1fr) 43px;
+      gap: 7px;
+      transform: translateZ(22px);
+      transform-style: preserve-3d;
+    }
+    .side-art {
+      min-height: 640px;
+      border-width: 3px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.2), transparent 18%),
+        linear-gradient(180deg, #0588aa 0%, #03b3c9 42%, #efcb7d 69%, #087995 100%);
+      box-shadow:
+        inset 0 0 0 2px rgba(136,250,255,.2),
+        inset 5px 0 9px rgba(255,255,255,.22),
+        inset -7px 0 12px rgba(0,31,49,.36),
+        0 5px 0 #044a63,
+        0 9px 13px rgba(0,0,0,.27);
+      transform: translateZ(9px) rotateY(2deg);
+    }
+    .right-art { transform: translateZ(9px) rotateY(-2deg) scaleX(-1); }
+    .palm-leaf {
+      width: 7px;
+      height: 91px;
+      filter: drop-shadow(2px 3px 2px rgba(0,0,0,.34));
+    }
+    .palm-leaf::before, .palm-leaf::after {
+      width: 57px;
+      height: 22px;
+      background: linear-gradient(135deg, #8bcb62 0%, #32894c 45%, #135b3b 100%);
+      box-shadow: inset 0 2px rgba(255,255,255,.2), 0 3px 3px rgba(0,0,0,.22);
+    }
+    .screen-frame {
+      position: relative;
+      padding: 10px;
+      border-width: 5px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #29495a 0%, #061725 30%, #01070d 64%, #1a4b60 100%);
+      box-shadow:
+        0 0 0 2px rgba(126,241,247,.58),
+        0 7px 0 #022c43,
+        0 13px 0 #031e31,
+        0 17px 22px rgba(0,0,0,.42),
+        inset 0 3px 6px rgba(255,255,255,.22),
+        inset 0 -8px 14px rgba(0,0,0,.86),
+        0 0 28px rgba(28,220,231,.28);
+      transform: translateZ(19px);
+      transform-style: preserve-3d;
+    }
+    .screen {
+      min-height: 640px;
+      border-width: 3px;
+      border-color: #83ffff;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(139,255,249,.33), transparent 52%),
+        linear-gradient(180deg, #08658a 0%, #087da4 31%, #0b7090 62%, #063954 100%);
+      box-shadow:
+        inset 0 0 0 2px rgba(255,255,255,.09),
+        inset 0 0 31px rgba(0,11,30,.72),
+        inset 0 6px 12px rgba(0,0,0,.28),
+        0 0 18px rgba(39,225,230,.48);
+      transform: translateZ(8px);
+      transform-style: preserve-3d;
+    }
+    .screen::after {
+      content: "";
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 4px;
+      background:
+        linear-gradient(112deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.055) 17%, transparent 31%, transparent 69%, rgba(255,255,255,.055) 78%, transparent 88%),
+        linear-gradient(180deg, rgba(255,255,255,.08), transparent 12%, transparent 86%, rgba(0,0,0,.14));
+      mix-blend-mode: screen;
+    }
+    .screen-head, .hud, .daily-reward, .reel-bezel, .result, .controls, .play-help, .machine-footnote, .small-stats, .payout-strip, .bonus-view {
+      transform: translateZ(5px);
+    }
+    .hud-box {
+      border-width: 2px;
+      box-shadow: 0 3px 0 rgba(0,0,0,.45), 0 6px 9px rgba(0,0,0,.2), inset 0 2px rgba(255,255,255,.18), inset 0 -3px 8px rgba(0,0,0,.22);
+    }
+    .daily-reward {
+      box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 8px 13px rgba(0,0,0,.23), inset 0 2px rgba(255,255,255,.3), 0 0 15px rgba(255,194,71,.17);
+      transform: translateZ(8px);
+    }
+    .reel-bezel {
+      padding: 9px;
+      border-width: 4px;
+      border-color: #dcffff;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #f6fff1 0%, #a9d8ca 25%, #65aab1 58%, #145c78 100%);
+      box-shadow:
+        0 5px 0 #06374e,
+        0 9px 0 #032c43,
+        0 13px 18px rgba(0,0,0,.38),
+        inset 0 3px 7px rgba(255,255,255,.86),
+        inset 0 -9px 14px rgba(0,35,54,.43);
+      transform: perspective(900px) rotateX(5deg) translateZ(15px);
+      transform-style: preserve-3d;
+    }
+    .slot-grid {
+      gap: clamp(5px, 1.5vw, 8px);
+      transform: perspective(1100px) rotateX(3deg) translateZ(13px);
+      transform-style: preserve-3d;
+    }
+    .slot-cell {
+      border: 2px solid rgba(255,255,255,.98);
+      border-radius: 9px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.98) 0%, rgba(255,251,235,.96) 34%, rgba(215,205,181,.98) 76%, #a49b88 100%);
+      box-shadow:
+        0 4px 0 #8e856e,
+        0 7px 0 #5f5a4d,
+        0 10px 12px rgba(0,0,0,.34),
+        inset 0 3px 5px #fff,
+        inset 0 -5px 8px rgba(60,47,24,.2);
+      transform: translateZ(10px) rotateX(-2deg);
+      transform-style: preserve-3d;
+    }
+    .slot-cell::after {
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.62), transparent 34%, transparent 65%, rgba(30,25,15,.16)),
+        linear-gradient(180deg, rgba(255,255,255,.18), transparent 22%, transparent 80%, rgba(0,0,0,.08));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 -3px 5px rgba(0,0,0,.12);
+    }
+    .symbol-art {
+      width: 90%;
+      height: 90%;
+      transform: translateZ(8px) scale(.96);
+      filter: drop-shadow(0 4px 2px rgba(0,0,0,.25)) drop-shadow(1px 2px 1px rgba(0,0,0,.2));
+    }
+    .slot-cell.spinning .symbol-art { filter: blur(1.2px) saturate(1.35) drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+    .slot-cell.winning {
+      box-shadow:
+        0 5px 0 #a56424,
+        0 9px 0 #75451c,
+        0 0 0 2px #fff2a1,
+        0 0 23px rgba(255,217,93,.98),
+        inset 0 3px 4px #fff;
+    }
+    .arcade-btn {
+      position: relative;
+      border-width: 1px 1px 3px;
+      border-bottom-color: rgba(0,0,0,.44);
+      border-radius: 9px;
+      box-shadow:
+        0 4px 0 rgba(0,0,0,.46),
+        0 7px 10px rgba(0,0,0,.23),
+        inset 0 2px 2px rgba(255,255,255,.75),
+        inset 0 -4px 6px rgba(0,0,0,.12);
+      transform: translateZ(7px);
+    }
+    .arcade-btn:hover:not(:disabled) {
+      transform: translateY(-2px) translateZ(9px);
+      filter: brightness(1.12);
+    }
+    .arcade-btn:active:not(:disabled) {
+      transform: translateY(3px) translateZ(2px);
+      box-shadow: 0 1px 0 rgba(0,0,0,.4), inset 0 2px 5px rgba(0,0,0,.2);
+    }
+    .deck {
+      width: 92%;
+      margin-top: 17px;
+      padding: 12px 14px 16px;
+      border-width: 4px;
+      border-bottom: 4px solid #033c54;
+      border-radius: 23px 23px 10px 10px;
+      background: linear-gradient(180deg, #62f4e8 0%, #19c3cf 24%, #087d9a 69%, #03445f 100%);
+      box-shadow:
+        0 7px 0 #034259,
+        0 12px 0 #022d43,
+        0 18px 20px rgba(0,0,0,.34),
+        inset 0 4px 5px rgba(255,255,255,.58),
+        inset 0 -8px 13px rgba(0,31,50,.42);
+      transform: translateZ(28px) rotateX(13deg);
+      transform-origin: center top;
+    }
+    .deck::after {
+      content: "";
+      position: absolute;
+      left: 3%; right: 3%; bottom: -9px;
+      height: 9px;
+      border-radius: 0 0 12px 12px;
+      background: linear-gradient(90deg, #063a50, #08718b 40%, #032a40);
+      box-shadow: 0 5px 7px rgba(0,0,0,.3);
+    }
+    .deck-button {
+      width: 29px;
+      height: 29px;
+      border-width: 4px;
+      box-shadow: inset 0 3px 5px rgba(255,255,255,.9), 0 4px 0 #034158, 0 7px 9px rgba(0,0,0,.4), 0 0 0 2px rgba(255,255,255,.16);
+      transform: translateZ(10px);
+    }
+    .pedestal {
+      width: 80%;
+      min-height: 125px;
+      border-radius: 0 0 42px 42px;
+      background: linear-gradient(90deg, #020a10 0%, #172630 16%, #040c13 43%, #14252d 77%, #01080e 100%);
+      box-shadow:
+        0 8px 0 #01070c,
+        0 18px 24px rgba(0,0,0,.38),
+        inset 0 3px 4px rgba(255,255,255,.13),
+        inset 0 -12px 18px rgba(0,0,0,.85);
+      transform: perspective(800px) rotateX(1deg) translateZ(-6px);
+    }
+    .coin-return {
+      height: 36px;
+      border-width: 5px;
+      box-shadow: inset 0 5px 10px #000, 0 0 0 2px #275168, 0 0 15px rgba(22,165,204,.42), 0 5px 0 #02070c;
+    }
+    @media (max-width: 520px) {
+      .scene { width: min(100%, 430px); }
+      .cabinet { transform: perspective(1100px) rotateY(-2deg) rotateX(1deg); }
+      .screen-bay { grid-template-columns: 25px minmax(0,1fr) 25px; gap: 4px; }
+      .side-art { min-height: 585px; }
+      .screen { min-height: 585px; }
+      .deck { width: 94%; }
+      .pedestal { width: 90%; }
+    }
+    @media (max-width: 360px) {
+      .screen-bay { grid-template-columns: 17px minmax(0,1fr) 17px; gap: 3px; }
+      .side-art { min-height: 555px; }
+      .screen { min-height: 555px; }
+      .screen-frame { padding: 4px; }
+      .reel-bezel { padding: 4px; }
+      .slot-cell { border-radius: 5px; }
+      .deck-button { width: 22px; height: 22px; }
+    }
+
+
+    /* V8 — controles físicos y doble o nada siempre opcional, dentro de la pantalla */
+    .cabinet {
+      transform: perspective(1500px) rotateY(-1deg) rotateX(.6deg);
+    }
+    .deck {
+      transform: translateZ(28px) rotateX(6deg);
+    }
+    .machine-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0 7px;
+    }
+    .option-panel {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 7px 9px;
+      border: 2px solid rgba(123,235,239,.68);
+      border-radius: 10px;
+      background: linear-gradient(155deg, rgba(7,53,72,.98), rgba(2,25,43,.98));
+      box-shadow: 0 4px 0 rgba(0,0,0,.4), 0 7px 12px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.16);
+    }
+    .option-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      color: #b6eef1;
+      font-size: .48rem;
+      font-weight: 1000;
+      letter-spacing: .075em;
+    }
+    .option-top strong {
+      color: #ffe28c;
+      font: 900 .58rem/1 ui-monospace, monospace;
+      white-space: nowrap;
+    }
+    .option-description {
+      min-height: 31px;
+      margin: 6px 0 7px;
+      color: #d7eff1;
+      font-size: .53rem;
+      line-height: 1.35;
+    }
+    .push-button {
+      width: 100%;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: auto;
+      padding: 6px;
+      border: 2px solid #073346;
+      border-radius: 9px;
+      color: #082438;
+      background: linear-gradient(180deg, #eafcff, #75c4d2 55%, #317d95);
+      box-shadow: 0 4px 0 #031f30, 0 7px 10px rgba(0,0,0,.33), inset 0 2px 3px rgba(255,255,255,.92);
+      cursor: pointer;
+      transition: transform .12s, filter .12s, opacity .12s;
+    }
+    .push-button:hover:not(:disabled) { filter: brightness(1.09); transform: translateY(-1px); }
+    .push-button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #031f30, inset 0 3px 6px rgba(0,0,0,.22); }
+    .push-button:disabled { opacity: .43; filter: saturate(.55); cursor: not-allowed; }
+    .push-cap {
+      position: relative;
+      flex: 0 0 38px;
+      width: 38px;
+      height: 38px;
+      border: 4px solid #f7e7c2;
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 25%, #fff8cc 0 8%, #ffdc65 22%, #d98b19 67%, #8c4a0d 100%);
+      box-shadow: inset 0 3px 4px rgba(255,255,255,.92), inset 0 -5px 7px rgba(75,35,0,.38), 0 3px 0 #664018, 0 5px 7px rgba(0,0,0,.32), 0 0 10px rgba(255,203,75,.36);
+    }
+    .push-cap::after {
+      content: "";
+      position: absolute;
+      left: 6px; top: 5px;
+      width: 9px; height: 5px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.76);
+      filter: blur(1px);
+      transform: rotate(-35deg);
+    }
+    .push-copy { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+    .push-copy strong { font-size: .72rem; font-weight: 1000; letter-spacing: .1em; }
+    .push-copy small { color: #174b60; font-size: .46rem; font-weight: 950; letter-spacing: .04em; }
+    .option-actions { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: auto; }
+    .mini-action {
+      min-height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 5px 4px;
+      border: 1px solid rgba(255,255,255,.56);
+      border-bottom-width: 3px;
+      border-bottom-color: rgba(0,0,0,.42);
+      border-radius: 7px;
+      color: #102b38;
+      font-size: .48rem;
+      font-weight: 1000;
+      letter-spacing: .045em;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0,0,0,.4), inset 0 1px 2px rgba(255,255,255,.75);
+      transition: transform .12s, filter .12s, opacity .12s;
+    }
+    .mini-action:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+    .mini-action:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+    .mini-action:disabled { opacity: .38; filter: saturate(.45); cursor: not-allowed; }
+    .mini-light { width: 9px; height: 9px; flex: 0 0 9px; border: 1px solid rgba(0,0,0,.38); border-radius: 50%; background: radial-gradient(circle at 35% 25%, #fff, #ffc34e 38%, #b86a0d 100%); box-shadow: 0 0 7px rgba(255,206,93,.7); }
+    .btn-double { background: linear-gradient(180deg, #ffedaa, #edaa38); }
+    .btn-claim { background: linear-gradient(180deg, #c8fff0, #52cba8); }
+    .stats-reset {
+      display: block;
+      margin: 7px auto 0;
+      padding: 5px 10px;
+      border: 1px solid rgba(221,247,255,.35);
+      border-radius: 5px;
+      color: #c9e8ed;
+      background: linear-gradient(180deg, rgba(43,94,115,.95), rgba(15,50,70,.95));
+      box-shadow: 0 2px 0 rgba(0,0,0,.36), inset 0 1px rgba(255,255,255,.16);
+      font-size: .48rem;
+      font-weight: 900;
+      letter-spacing: .09em;
+      cursor: pointer;
+    }
+    .stats-reset:disabled { opacity: .42; cursor: not-allowed; }
+    .bonus-view {
+      min-height: 0;
+      margin-top: 11px;
+      padding: 10px 8px 9px;
+      border: 2px solid rgba(255,230,151,.82);
+      box-shadow: inset 0 0 24px rgba(0,0,0,.5), 0 4px 0 rgba(0,0,0,.36), 0 0 14px rgba(28,208,225,.16);
+    }
+    .bonus-title { font-size: .95rem; }
+    .card-stage { padding: 10px 0 7px; }
+    .card-message { min-height: 32px; }
+    .bonus-note { margin-top: 7px; }
+    @media (max-width: 520px) {
+      .cabinet { transform: perspective(1100px) rotateY(-.5deg) rotateX(.3deg); }
+      .deck { transform: translateZ(22px) rotateX(5deg); }
+      .machine-options { gap: 6px; }
+      .option-panel { padding: 7px 5px 8px; }
+      .option-top { font-size: .43rem; }
+      .option-top strong { font-size: .51rem; }
+      .option-description { font-size: .49rem; }
+      .push-button { min-height: 51px; gap: 5px; }
+      .push-cap { flex-basis: 32px; width: 32px; height: 32px; border-width: 3px; }
+      .push-copy strong { font-size: .63rem; }
+      .push-copy small { font-size: .41rem; }
+      .mini-action { font-size: .44rem; }
+    }
+    @media (max-width: 360px) {
+      .machine-options { grid-template-columns: 1fr 1fr; }
+      .option-panel { padding-inline: 4px; }
+      .option-top { letter-spacing: .03em; }
+      .push-copy small { font-size: .37rem; }
+    }
+
+
+    /* V9 — interfaz depurada, mueble ancho y ajuste exacto al viewport */
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      margin: 0;
+      overflow: hidden !important;
+      overscroll-behavior: none;
+    }
+    body {
+      padding: 0 !important;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse at 50% 12%, rgba(255,255,255,.92), transparent 28rem),
+        radial-gradient(ellipse at 8% 60%, rgba(38,183,213,.2), transparent 25rem),
+        radial-gradient(ellipse at 92% 70%, rgba(232,113,180,.2), transparent 25rem),
+        linear-gradient(145deg, #f8d7c8, #d6edf0 50%, #ead8f4);
+    }
+    .scene {
+      width: min(1120px, 100vw);
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      perspective: 1600px;
+      transform-style: preserve-3d;
+    }
+    .cabinet {
+      flex: 1 1 auto;
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      max-height: 89vh;
+      max-height: 89dvh;
+      margin: 0;
+      padding: clamp(5px, 1.1vh, 10px) clamp(7px, 1.1vw, 14px) 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-width: 4px;
+      border-radius: 30px 30px 17px 17px;
+      transform: perspective(1600px) rotateY(-.35deg) rotateX(.25deg);
+      transform-origin: center center;
+      box-shadow:
+        4px 6px 0 #07516a,
+        8px 11px 0 #043e55,
+        0 18px 34px rgba(0,22,39,.4),
+        inset 0 3px 4px rgba(255,255,255,.82),
+        inset 0 -12px 20px rgba(0,39,58,.42);
+    }
+    .cabinet::after {
+      right: -14px;
+      width: 16px;
+      top: 28px;
+      bottom: 14px;
+      transform: translateZ(-5px) skewY(.5deg);
+    }
+    .topper {
+      flex: 0 0 clamp(48px, 8.5vh, 72px);
+      min-height: 0;
+      width: 94%;
+      margin: 0 auto clamp(4px, .7vh, 7px);
+      padding: 4px 8px;
+      grid-template-columns: clamp(25px, 4vw, 42px) minmax(0, 1fr) clamp(25px, 4vw, 42px);
+      gap: clamp(4px, .8vw, 9px);
+      transform: translateZ(24px);
+    }
+    .speaker {
+      width: clamp(22px, 4vh, 34px);
+      height: clamp(22px, 4vh, 34px);
+    }
+    .marquee strong { font-size: clamp(.85rem, 2.2vw, 1.45rem); }
+    .marquee span { font-size: clamp(.34rem, .7vw, .5rem); }
+    .screen-bay {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: auto;
+      grid-template-columns: clamp(24px, 6%, 62px) minmax(0, 1fr) clamp(24px, 6%, 62px);
+      gap: clamp(4px, .7vw, 8px);
+      transform: translateZ(19px);
+    }
+    .side-art {
+      min-height: 0;
+      height: 100%;
+      border-radius: 10px;
+    }
+    .screen-frame {
+      min-height: 0;
+      height: 100%;
+      display: flex;
+      padding: clamp(4px, .7vw, 9px);
+      border-radius: 15px;
+    }
+    .screen {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      padding: clamp(6px, 1vh, 10px) clamp(7px, 1vw, 12px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 7px;
+    }
+    .screen-head {
+      flex: 0 0 auto;
+      grid-template-columns: 1fr;
+      margin: 0 0 clamp(4px, .7vh, 7px);
+    }
+    .screen-brand { font-size: clamp(.8rem, 2.2vw, 1.12rem); }
+    .screen-subtitle { margin-top: 2px; font-size: clamp(.34rem, .65vw, .48rem); }
+    .jackpot-window, .daily-reward { display: none !important; }
+    .hud {
+      flex: 0 0 auto;
+      grid-template-columns: 1fr;
+      gap: 0;
+      margin: 0 0 clamp(4px, .8vh, 8px);
+    }
+    .hud-box:nth-child(2) { display: none !important; }
+    .hud-box:first-child {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 10px;
+    }
+    .hud-label { font-size: clamp(.42rem, .75vw, .54rem); }
+    .hud-value {
+      margin: 0;
+      font-size: clamp(1.05rem, 3.2vh, 1.5rem);
+      line-height: 1;
+    }
+    .hud-small { display: none; }
+    #slotView {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(4px, .8vh, 8px);
+    }
+    .screen-label { display: none !important; }
+    .reel-bezel {
+      flex: 0 1 auto;
+      width: min(100%, 51vh, 470px);
+      width: min(100%, 51dvh, 470px);
+      max-height: 100%;
+      margin: auto;
+      padding: clamp(4px, .7vh, 7px);
+      border-width: 3px;
+      transform: perspective(900px) rotateX(2deg) translateZ(13px);
+    }
+    .slot-grid {
+      width: 100%;
+      gap: clamp(3px, .55vw, 6px);
+      transform: perspective(1100px) rotateX(1deg) translateZ(10px);
+    }
+    .slot-cell {
+      border-radius: clamp(4px, .65vw, 8px);
+    }
+    .result { display: none !important; }
+    .machine-options {
+      flex: 0 0 auto;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(5px, .8vw, 9px);
+      margin: clamp(3px, .6vh, 6px) 0 0;
+    }
+    .option-panel {
+      min-height: 0;
+      padding: clamp(4px, .7vh, 7px);
+      justify-content: center;
+      border-radius: 8px;
+    }
+    .option-top, .option-description { display: none !important; }
+    .push-button {
+      min-height: clamp(42px, 7vh, 55px);
+      padding: 4px;
+      gap: clamp(4px, .7vw, 8px);
+      border-radius: 8px;
+    }
+    .push-cap {
+      flex-basis: clamp(28px, 4.5vh, 38px);
+      width: clamp(28px, 4.5vh, 38px);
+      height: clamp(28px, 4.5vh, 38px);
+    }
+    .push-copy { gap: 2px; }
+    .push-copy strong { font-size: clamp(.59rem, 1.3vw, .78rem); }
+    .push-copy small { font-size: clamp(.36rem, .65vw, .48rem); }
+    .option-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(4px, .65vh, 6px);
+      width: 100%;
+    }
+    .mini-action {
+      min-height: clamp(21px, 3.8vh, 29px);
+      padding: 3px 4px;
+      font-size: clamp(.39rem, .72vw, .52rem);
+    }
+    .mini-light { width: 7px; height: 7px; flex-basis: 7px; }
+    .stats-reset, .play-help, .machine-footnote, .small-stats, .payout-strip { display: none !important; }
+    .deck {
+      flex: 0 0 clamp(42px, 7.5vh, 64px);
+      width: 92%;
+      min-height: 0;
+      margin: clamp(3px, .7vh, 7px) auto 0;
+      padding: 4px 9px 7px;
+      border-radius: 17px 17px 8px 8px;
+      transform: translateZ(24px) rotateX(5deg);
+    }
+    .deck-label { margin-bottom: 3px; font-size: clamp(.32rem, .6vw, .44rem); }
+    .deck-buttons { gap: clamp(10px, 3vw, 26px); }
+    .deck-button { width: clamp(17px, 2.8vh, 25px); height: clamp(17px, 2.8vh, 25px); }
+    .pedestal {
+      flex: 0 0 11vh;
+      width: 82%;
+      min-height: 0;
+      height: 11vh;
+      margin: 0 auto;
+      padding: 1.2vh 6% 1vh;
+      border-radius: 0 0 28px 28px;
+      transform: perspective(800px) rotateX(.5deg) translateZ(-5px);
+    }
+    .coin-return { height: clamp(17px, 3vh, 28px); }
+    .pedestal-brand { margin-top: 6px; font-size: clamp(.35rem, .62vw, .48rem); }
+
+    /* El reto queda centrado encima de la pantalla de la máquina. */
+    .bonus-view {
+      position: absolute !important;
+      z-index: 20 !important;
+      left: 50%;
+      top: 50%;
+      width: min(88%, 540px);
+      max-height: calc(100% - 18px);
+      overflow-y: auto;
+      margin: 0 !important;
+      padding: clamp(8px, 1.5vh, 14px) clamp(8px, 1.5vw, 14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(3px, .6vh, 7px);
+      border: 2px solid rgba(255,230,151,.95);
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 0%, rgba(22,120,143,.96), rgba(4,28,47,.985) 72%);
+      box-shadow:
+        0 0 0 999px rgba(0,8,18,.66),
+        0 8px 0 rgba(0,0,0,.5),
+        0 16px 34px rgba(0,0,0,.55),
+        inset 0 0 23px rgba(0,0,0,.5),
+        0 0 22px rgba(255,218,122,.24);
+      transform: translate(-50%, -50%) translateZ(42px);
+    }
+    .bonus-title { font-size: clamp(.9rem, 2.4vh, 1.2rem); }
+    .bonus-subtitle { margin: 0 0 2px; font-size: clamp(.48rem, 1.1vh, .64rem); }
+    .bonus-meters { width: 100%; gap: 6px; }
+    .bonus-meter { padding: 4px; }
+    .bonus-meter span { font-size: clamp(.4rem, .8vh, .52rem); }
+    .bonus-meter strong { font-size: clamp(.8rem, 1.8vh, 1.05rem); }
+    .card-stage { padding: clamp(4px, .8vh, 8px) 0; }
+    .playing-card {
+      width: clamp(105px, 19vh, 145px);
+      height: clamp(145px, 26vh, 190px);
+    }
+    .card-suit { font-size: clamp(3rem, 8vh, 4.3rem); }
+    .card-color-label { font-size: .55rem; }
+    .card-message {
+      min-height: 2.4em;
+      margin: 0;
+      font-size: clamp(.53rem, 1.1vh, .67rem);
+    }
+    .card-controls { width: 100%; gap: 6px; }
+    .card-controls .arcade-btn { min-height: clamp(31px, 5vh, 42px); padding: 5px 4px; font-size: clamp(.47rem, .9vw, .62rem); }
+    .bonus-note { display: none; }
+
+    @media (max-height: 720px) {
+      .cabinet { max-height: 88dvh; }
+      .topper { flex-basis: 7vh; }
+      .deck { flex-basis: 6vh; }
+      .pedestal { flex-basis: 12vh; height: 12vh; }
+      .reel-bezel { width: min(100%, 46dvh, 420px); }
+      .screen-head { margin-bottom: 3px; }
+      .hud { margin-bottom: 3px; }
+      .machine-options { margin-top: 2px; }
+      .push-button { min-height: 39px; }
+    }
+    @media (max-width: 600px) {
+      .scene { width: 100vw; }
+      .cabinet {
+        padding: 5px 5px 0;
+        border-radius: 21px 21px 13px 13px;
+        max-height: 89dvh;
+      }
+      .topper { width: 94%; flex-basis: 7.5vh; }
+      .screen-bay { grid-template-columns: 16px minmax(0,1fr) 16px; gap: 3px; }
+      .screen-frame { padding: 3px; border-width: 3px; }
+      .screen { padding: 5px 5px; }
+      .reel-bezel { width: min(100%, 48dvh, 430px); padding: 4px; }
+      .machine-options { gap: 4px; }
+      .option-panel { padding: 4px; }
+      .push-button { min-height: 43px; gap: 4px; }
+      .push-cap { flex-basis: 28px; width: 28px; height: 28px; }
+      .push-copy strong { font-size: .59rem; }
+      .push-copy small { font-size: .35rem; }
+      .mini-action { font-size: .39rem; }
+      .deck { width: 95%; }
+      .pedestal { width: 88%; }
+      .bonus-view { width: min(92%, 430px); }
+    }
+    @media (max-width: 380px) {
+      .screen-bay { grid-template-columns: 11px minmax(0,1fr) 11px; gap: 2px; }
+      .hud-box:first-child { padding: 3px 7px; }
+      .hud-value { font-size: 1rem; }
+      .playing-card { width: 100px; height: 138px; }
+      .card-suit { font-size: 2.8rem; }
+    }
+    @media (max-height: 620px) {
+      .bonus-view { gap: 2px; padding: 5px; }
+      .playing-card { width: 82px; height: 112px; }
+      .card-suit { font-size: 2.3rem; }
+      .card-stage { padding: 2px; }
+      .card-controls .arcade-btn { min-height: 25px; padding: 3px; }
+      .bonus-meters { gap: 3px; }
+      .bonus-meter { padding: 2px; }
+      .bonus-title { font-size: .78rem; }
+      .bonus-subtitle { font-size: .42rem; }
+      .card-message { font-size: .47rem; }
+    }
+
+
+    /* V10 — rótulos de botones más grandes y legibles en todos los tamaños */
+    .push-copy strong {
+      font-size: clamp(.78rem, 1.75vw, 1.08rem) !important;
+      letter-spacing: .075em;
+    }
+    .push-copy small {
+      font-size: clamp(.49rem, .95vw, .66rem) !important;
+      letter-spacing: .035em;
+    }
+    .mini-action {
+      min-height: clamp(29px, 4.4vh, 37px);
+      padding: 5px 6px;
+      font-size: clamp(.54rem, .95vw, .72rem) !important;
+      letter-spacing: .035em;
+    }
+    .arcade-btn {
+      font-size: clamp(.62rem, 1.05vw, .82rem);
+      font-weight: 1000;
+    }
+    @media (max-width: 600px) {
+      .push-copy strong { font-size: clamp(.72rem, 2.8vw, .9rem) !important; }
+      .push-copy small { font-size: clamp(.45rem, 1.8vw, .56rem) !important; }
+      .mini-action { font-size: clamp(.5rem, 1.9vw, .62rem) !important; }
+    }
+    @media (max-width: 380px) {
+      .push-copy strong { font-size: .68rem !important; }
+      .push-copy small { font-size: .43rem !important; }
+      .mini-action { font-size: .47rem !important; padding-inline: 3px; }
+    }
+
+
+    /* V11 — caja de puntos, bono horario y botones sin recortes */
+    .wallet-box {
+      display: grid !important;
+      grid-template-columns: minmax(78px, .7fr) minmax(0, 1.3fr);
+      align-items: center;
+      gap: 8px;
+      padding: 5px 7px !important;
+      min-width: 0;
+    }
+    .wallet-balance {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+    }
+    .wallet-balance .hud-label { font-size: clamp(.39rem, .7vw, .52rem); }
+    .wallet-balance .hud-value { margin: 0; font-size: clamp(1.05rem, 3.1vh, 1.45rem); line-height: 1; }
+    .wallet-hourly { color: #a7f4d0; font-size: clamp(.36rem, .62vw, .47rem); font-weight: 850; white-space: nowrap; }
+    .vault-panel {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding-left: 7px;
+      border-left: 1px solid rgba(212,248,255,.25);
+    }
+    .vault-readout { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: #a8e9ee; font-size: clamp(.37rem, .62vw, .48rem); font-weight: 950; letter-spacing: .06em; white-space: nowrap; }
+    .vault-readout strong { color: #ffe28c; font: 900 clamp(.76rem, 1.6vw, 1rem)/1 ui-monospace, monospace; }
+    .vault-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; min-width: 0; }
+    .vault-btn {
+      min-width: 0;
+      min-height: 29px;
+      padding: 4px 3px;
+      border: 1px solid rgba(255,255,255,.45);
+      border-bottom: 3px solid rgba(0,0,0,.4);
+      border-radius: 6px;
+      color: #092a3b;
+      background: linear-gradient(180deg, #d6fff1, #4ebd9d);
+      box-shadow: 0 2px 0 rgba(0,0,0,.35), inset 0 1px 2px rgba(255,255,255,.75);
+      font: 950 clamp(.38rem, .68vw, .53rem)/1.08 system-ui, sans-serif;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    .vault-btn:last-child { background: linear-gradient(180deg, #d8f6ff, #69b4d2); }
+    .vault-btn:disabled { opacity: .38; filter: saturate(.5); cursor: not-allowed; }
+    .wallet-balance, .vault-panel, .vault-actions, .vault-btn { box-sizing: border-box; }
+    .push-button { min-width: 0; overflow: visible; }
+    .push-copy { flex: 1 1 auto; align-items: center; text-align: center; overflow-wrap: anywhere; }
+    .push-copy strong, .push-copy small { max-width: 100%; white-space: normal; line-height: 1.08; }
+    .mini-action {
+      min-width: 0;
+      min-height: 30px;
+      padding: 4px 3px;
+      line-height: 1.08;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .option-panel { min-width: 0; overflow: visible; }
+    .machine-options { min-width: 0; padding: 0 2px 5px; }
+    @media (max-width: 600px) {
+      .wallet-box { grid-template-columns: minmax(66px, .58fr) minmax(0, 1.42fr); gap: 5px; padding: 4px 5px !important; }
+      .vault-panel { gap: 4px; padding-left: 5px; }
+      .vault-readout { font-size: .36rem; letter-spacing: .02em; }
+      .vault-readout strong { font-size: .76rem; }
+      .vault-btn { min-height: 31px; padding: 3px 2px; font-size: clamp(.36rem, 1.45vw, .47rem); }
+      .push-button { gap: 3px; }
+      .push-copy strong { font-size: clamp(.66rem, 2.45vw, .84rem) !important; letter-spacing: .03em; }
+      .push-copy small { font-size: clamp(.43rem, 1.55vw, .53rem) !important; letter-spacing: 0; }
+      .mini-action { font-size: clamp(.47rem, 1.55vw, .58rem) !important; }
+    }
+    @media (max-width: 380px) {
+      .wallet-box { grid-template-columns: minmax(58px, .52fr) minmax(0, 1.48fr); gap: 4px; }
+      .vault-panel { grid-template-columns: auto minmax(0,1fr); gap: 3px; }
+      .vault-readout { font-size: .33rem; }
+      .vault-readout strong { font-size: .68rem; }
+      .vault-btn { font-size: .34rem; min-height: 29px; }
+      .push-cap { flex-basis: 24px !important; width: 24px !important; height: 24px !important; }
+      .push-copy strong { font-size: .65rem !important; }
+      .push-copy small { font-size: .4rem !important; }
+      .mini-action { font-size: .44rem !important; }
+    }
+
+
+
+    /* V12 — la matriz y todos los botones quedan dentro de la pantalla en cualquier tamaño. */
+    .reel-bezel {
+      width: min(100%, 38dvh, 360px) !important;
+      max-width: 100%;
+      flex: 0 1 auto;
+      margin-block: auto;
+    }
+    .slot-grid { width: 100%; }
+    .machine-options { flex: 0 0 auto; min-width: 0; }
+    .option-panel, .option-actions { min-width: 0; }
+    .push-button, .mini-action { max-width: 100%; box-sizing: border-box; }
+    .mini-action { white-space: normal; overflow-wrap: anywhere; }
+    .wallet-box { min-width: 0; }
+    .vault-btn { overflow-wrap: anywhere; }
+    @media (max-width: 600px) {
+      .reel-bezel { width: min(100%, 36dvh, 360px) !important; }
+      .machine-options { gap: clamp(4px, 1vw, 8px); }
+      .option-actions { gap: 4px; }
+      .mini-action { min-height: 28px; }
+    }
+    @media (max-height: 650px) {
+      .reel-bezel { width: min(100%, 31dvh, 350px) !important; }
+      .screen-head { margin-bottom: 2px; }
+      .hud { margin-bottom: 2px; }
+      #slotView { gap: 3px; }
+      .machine-options { margin-top: 1px; }
+      .push-button { min-height: 37px; }
+      .mini-action { min-height: 25px; padding-block: 3px; }
+    }
+    @media (max-width: 380px) {
+      .reel-bezel { width: min(100%, 31dvh, 260px) !important; }
+      .machine-options { gap: 3px; }
+      .push-button { min-height: 38px; }
+      .push-copy strong { font-size: .64rem !important; }
+      .push-copy small { font-size: .4rem !important; }
+      .mini-action { font-size: .43rem !important; padding: 3px 2px; }
+    }
+
+
+
+    /* V13 — botones legibles, sin recortes en pantallas estrechas. */
+    .vault-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vault-btn {
+      min-height: 34px;
+      padding: 4px 3px;
+      font-size: clamp(.42rem, .76vw, .57rem);
+      line-height: 1.12;
+      overflow: visible;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .push-button { min-width: 0; min-height: clamp(46px, 7.2vh, 58px); }
+    .push-copy { min-width: 0; }
+    .push-copy strong { font-size: clamp(.72rem, 1.55vw, .98rem) !important; }
+    .push-copy small { font-size: clamp(.46rem, .83vw, .59rem) !important; }
+    .option-actions { min-width: 0; }
+    .mini-action {
+      min-width: 0;
+      min-height: clamp(29px, 4.1vh, 36px);
+      padding: 4px 5px;
+      font-size: clamp(.49rem, .85vw, .62rem) !important;
+      line-height: 1.08;
+      white-space: normal;
+      overflow-wrap: normal;
+    }
+    .option-panel { min-width: 0; overflow: visible; }
+    .machine-options { align-items: stretch; }
+    .bonus-view { overflow: hidden; }
+    .card-controls .arcade-btn { font-size: clamp(.53rem, 1vw, .68rem); }
+    @media (max-width: 600px) {
+      .vault-btn { min-height: 34px; font-size: clamp(.43rem, 1.7vw, .54rem); }
+      .push-copy strong { font-size: clamp(.69rem, 2.5vw, .88rem) !important; }
+      .push-copy small { font-size: clamp(.45rem, 1.55vw, .55rem) !important; }
+      .mini-action { min-height: 32px; font-size: clamp(.49rem, 1.75vw, .59rem) !important; }
+      .card-controls .arcade-btn { font-size: clamp(.53rem, 1.8vw, .65rem); }
+    }
+    @media (max-width: 380px) {
+      .wallet-box { grid-template-columns: minmax(62px, .55fr) minmax(0, 1.45fr); }
+      .vault-panel { grid-template-columns: minmax(34px, auto) minmax(0, 1fr); }
+      .vault-btn { min-height: 36px; padding: 3px 2px; font-size: .43rem; }
+      .push-cap { flex-basis: 25px !important; width: 25px !important; height: 25px !important; }
+      .push-copy strong { font-size: .69rem !important; }
+      .push-copy small { font-size: .45rem !important; }
+      .mini-action { min-height: 31px; font-size: .49rem !important; padding: 3px 3px; }
+    }
+
+  </style>
+</head>
+<body>
+  <main class="scene">
+    <section class="cabinet" aria-label="Máquina recreativa Perla Caribe">
+      <div class="topper" aria-hidden="true">
+        <div class="speaker"></div>
+        <div class="marquee"><strong>PERLA CARIBE</strong><span>LUCKY ARCADE · 3D CABINET V15</span></div>
+        <div class="speaker"></div>
+      </div>
+
+      <div class="screen-bay">
+        <div class="side-art left-art" aria-hidden="true"><i class="sun"></i><i class="palm-leaf"></i><i class="palm-leaf leaf-two"></i><i class="wave"></i></div>
+        <div class="screen-frame">
+          <section class="screen" aria-label="Pantalla de juego">
+            <div class="screen-head">
+              <div><div class="screen-brand">PERLA CARIBE</div><div class="screen-subtitle">ARCADE DE PUNTOS · SIN DINERO REAL</div></div>
+              <div class="screen-head-tools">
+                <div class="jackpot-window"><span>BONO HORARIO</span><strong>+100 / HORA</strong></div>
+                <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true" aria-label="Silenciar sonidos" title="Silenciar sonidos de la máquina">
+                  <span class="sound-glyph" id="soundGlyph" aria-hidden="true">♫</span>
+                  <span class="sound-state" id="soundState" aria-hidden="true">ON</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="hud" aria-label="Saldo y reserva de puntos">
+              <div class="hud-box wallet-box">
+                <div class="wallet-balance">
+                  <span class="hud-label">PUNTOS</span>
+                  <strong class="hud-value" id="points">500</strong>
+                  <span class="wallet-hourly">BONO +100 CADA HORA</span>
+                </div>
+                <div class="vault-panel">
+                  <div class="vault-readout"><span>RESERVA</span><strong id="vaultPoints">0</strong></div>
+                  <div class="vault-actions">
+                    <button class="vault-btn" id="vaultDeposit" type="button" title="Guardar 100 puntos en la reserva">GUARDAR 100</button>
+                    <button class="vault-btn" id="vaultWithdraw" type="button" title="Reintegrar 100 puntos desde la reserva">REINTEGRAR 100</button>
+                  </div>
+                </div>
+              </div>
+              <div class="hud-box"><span class="hud-label">Tiradas</span><strong class="hud-value" id="spinCount">0</strong><span class="hud-small">20 puntos por giro</span></div>
+            </div>
+
+            <div class="daily-reward" aria-live="polite">
+              <div class="daily-icon" aria-hidden="true">★</div>
+              <div class="daily-copy"><span class="daily-kicker" id="dailyTitle">REGALO DE BIENVENIDA</span><strong id="dailyAmount">+500 PUNTOS</strong><small id="dailyMessage">Tus primeros puntos para empezar a jugar.</small></div>
+              <span class="daily-chip" id="dailyStatus">ENTREGADO</span>
+            </div>
+
+            <section id="slotView" aria-label="Juego de casillas">
+              <p class="screen-label">4 COLUMNAS × 4 FILAS · MATRIZ DE PREMIOS</p>
+              <div class="reel-bezel"><div class="slot-grid" id="slotGrid" role="img" aria-label="Cuadrícula de 16 símbolos, cuatro columnas por cuatro filas"></div></div>
+              <div class="result" id="result" aria-live="polite">Pulsa el botón GIRAR o la tecla ESPACIO.</div>
+
+              <div class="machine-options" aria-label="Opciones de juego">
+                <article class="option-panel">
+                  <div class="option-top"><span>JUEGO PRINCIPAL</span><strong>20 PTS</strong></div>
+                  <p class="option-description">Una tirada de la matriz 4 × 4.</p>
+                  <button class="push-button push-spin" id="spin" type="button" aria-label="Cobrar cualquier premio pendiente y girar por 20 puntos; también puedes pulsar espacio">
+                    <span class="push-cap" aria-hidden="true"></span>
+                    <span class="push-copy"><strong>GIRAR</strong><small>20 PUNTOS · ESPACIO</small></span>
+                  </button>
+                </article>
+                <article class="option-panel">
+                  <div class="option-top"><span>PREMIO EXTRA</span><strong id="optionPrize">SIN PREMIO</strong></div>
+                  <p class="option-description" id="bonusOptionText">Cuando ganes, podrás cobrar o elegir el doble o nada.</p>
+                  <div class="option-actions">
+                    <button class="mini-action btn-double" id="startBonus" type="button" disabled><span class="mini-light" aria-hidden="true"></span>DOBLE O NADA</button>
+                    <button class="mini-action btn-claim" id="collectPending" type="button" disabled><span class="mini-light" aria-hidden="true"></span>COBRAR PREMIO</button>
+                  </div>
+                </article>
+              </div>
+
+              <button class="stats-reset" id="reset" type="button">REINICIAR ESTADÍSTICAS</button>
+              <p class="play-help">Los puntos son virtuales y solo sirven dentro del juego.</p>
+              <p class="machine-footnote" id="saveNotice">Progreso guardado automáticamente en este navegador.</p>
+              <div class="small-stats"><span>Premios: <strong id="winCount">0</strong></span><span>Mejor racha: <strong id="bestStreak">0</strong></span><span>Coste: <strong>20 pts</strong></span></div>
+              <div class="payout-strip" aria-label="Tabla rápida de premios"><div class="payout-item"><strong>3 en línea</strong>Premio base</div><div class="payout-item"><strong>4 en línea</strong>Doble</div><div class="payout-item"><strong>Cuadrado 2×2</strong>Doble</div></div>
+
+
+            </section>
+              <section class="bonus-view" id="bonusView" hidden aria-label="Doble o nada opcional">
+                <h2 class="bonus-title">DOBLE O NADA</h2>
+                <p class="bonus-subtitle">Reto opcional: elige el color de la carta.</p>
+                <div class="bonus-meters">
+                  <div class="bonus-meter"><span>Premio en juego</span><strong id="pendingPrize">0</strong></div>
+                  <div class="bonus-meter"><span>Premio asegurado</span><strong id="securedPrize">0</strong></div>
+                </div>
+                <div class="card-stage">
+                  <div class="playing-card" id="playingCard" aria-label="Carta boca abajo">
+                    <div class="card-side card-back">?</div>
+                    <div class="card-side card-front" id="cardFront">
+                      <span class="card-rank" id="cardRank">?</span>
+                      <span class="card-suit" id="cardSuit">?</span>
+                      <span class="card-color-label" id="cardColorLabel">COLOR</span>
+                      <span class="card-bottom" id="cardBottom">?</span>
+                    </div>
+                  </div>
+                </div>
+                <p class="card-message" id="cardMessage" aria-live="polite">Elige roja o negra. Si aciertas, duplicas el premio.</p>
+                <div class="card-controls">
+                  <button class="arcade-btn btn-red" id="guessRed" type="button">♥ ROJA</button>
+                  <button class="arcade-btn btn-black" id="guessBlack" type="button">♠ NEGRA</button>
+                  <button class="arcade-btn btn-save" id="secureHalf" type="button">GUARDAR MITAD</button>
+                  <button class="arcade-btn btn-collect" id="collectPrize" type="button">COBRAR PREMIO</button>
+                </div>
+                <p class="bonus-note">Si fallas, pierdes solo los puntos que sigan en juego. Los puntos asegurados permanecen en tu saldo.</p>
+              </section>
+          </section>
+        </div>
+        <div class="side-art right-art" aria-hidden="true"><i class="sun"></i><i class="palm-leaf"></i><i class="palm-leaf leaf-two"></i><i class="wave"></i></div>
+      </div>
+
+      <div class="deck" aria-hidden="true">
+        <div class="deck-label">PANEL DE CONTROL · JUEGO DE ARCADE</div>
+        <div class="deck-buttons"><i class="deck-button"></i><i class="deck-button"></i><i class="deck-button"></i><i class="deck-button"></i><i class="deck-button"></i></div>
+      </div>
+    </section>
+    <div class="pedestal" aria-hidden="true"><div class="coin-return"></div><div class="pedestal-brand">PERLA CARIBE · PUNTOS VIRTUALES</div></div>
+  </main>
+
+  <script>
+    'use strict';
+
+    const SYMBOLS = [
+      { id: 'cherry', name: 'cerezas', payout: 25 },
+      { id: 'lemon', name: 'limón', payout: 20 },
+      { id: 'grapes', name: 'uvas', payout: 30 },
+      { id: 'bell', name: 'campana', payout: 45 },
+      { id: 'melon', name: 'sandía', payout: 35 },
+      { id: 'seven', name: 'siete rojo', payout: 60 }
+    ];
+    const ROWS = 4;
+    const COLS = 4;
+    const SPIN_COST = 20;
+    const CARD_SUITS = { red: ['♥', '♦'], black: ['♠', '♣'] };
+    const CARD_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+    const $ = id => document.getElementById(id);
+    const grid = $('slotGrid');
+    const cells = [];
+    const pointsLabel = $('points');
+    const spinButton = $('spin');
+    const resetButton = $('reset');
+    const resultLabel = $('result');
+    const slotView = $('slotView');
+    const bonusView = $('bonusView');
+    const playingCard = $('playingCard');
+    const cardFront = $('cardFront');
+    const cardRank = $('cardRank');
+    const cardSuit = $('cardSuit');
+    const cardBottom = $('cardBottom');
+    const cardColorLabel = $('cardColorLabel');
+    const cardMessage = $('cardMessage');
+    const guessRedButton = $('guessRed');
+    const guessBlackButton = $('guessBlack');
+    const secureHalfButton = $('secureHalf');
+    const collectPrizeButton = $('collectPrize');
+    const startBonusButton = $('startBonus');
+    const collectPendingButton = $('collectPending');
+    const vaultDepositButton = $('vaultDeposit');
+    const vaultWithdrawButton = $('vaultWithdraw');
+    const soundToggleButton = $('soundToggle');
+    const soundGlyph = $('soundGlyph');
+    const soundStateLabel = $('soundState');
+
+    const STORAGE_KEY = 'perlaCaribeArcadeSave_v6';
+    const SOUND_STORAGE_KEY = 'perlaCaribeSoundEnabled_v15';
+    let soundEnabled = (() => {
+      try { return localStorage.getItem(SOUND_STORAGE_KEY) !== 'false'; }
+      catch (error) { return true; }
+    })();
+    let audioContext = null;
+    let masterGain = null;
+    let reelOscillator = null;
+    let reelFilter = null;
+    let reelGain = null;
+    let points = 0;
+    let vaultPoints = 0;
+    let lastHourlyAt = 0; // Kept for compatibility with older saves.
+    let hourlyTimer = null;
+    let lastDailyDate = '';
+    let dailySessionDate = '';
+    let dailyLoginAt = 0;
+    let dailyPlayedDate = '';
+    let playedToday = false;
+    let dailyRewardHours = 0;
+    let currentGift = { kind: 'welcome', amount: 0 };
+    let storageWorks = true;
+    let spins = 0;
+    let wins = 0;
+    let bestStreak = 0;
+    let isSpinning = false;
+    let bonusActive = false;
+    let cardBusy = false;
+    let bonusStreak = 0;
+    let bonusPrize = 0;
+    let pendingReward = 0;
+    let securedPrize = 0;
+    let rollTimer = null;
+    let stopTimers = [];
+    let matrix = Array.from({ length: ROWS * COLS }, () => randomInt(SYMBOLS.length));
+
+    function randomInt(max) { return Math.floor(Math.random() * max); }
+    function formatPoints(value) { return Math.round(value).toLocaleString('es-ES'); }
+
+
+    // Sonido arcade sintetizado con Web Audio: no necesita archivos externos.
+    // El control maestro permite silenciar todos los efectos al instante.
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      try {
+        if (!audioContext) {
+          audioContext = new AudioContextClass();
+          masterGain = audioContext.createGain();
+          masterGain.gain.value = 0.72;
+          masterGain.connect(audioContext.destination);
+        }
+        if (audioContext.state === 'suspended') {
+          const resumeResult = audioContext.resume();
+          if (resumeResult && typeof resumeResult.catch === 'function') resumeResult.catch(() => {});
+        }
+        return audioContext;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function updateSoundControl() {
+      if (!soundToggleButton) return;
+      soundToggleButton.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+      soundToggleButton.setAttribute('aria-label', soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos');
+      soundToggleButton.title = soundEnabled ? 'Silenciar sonidos de la máquina' : 'Activar sonidos de la máquina';
+      soundGlyph.textContent = soundEnabled ? '♫' : '×';
+      soundStateLabel.textContent = soundEnabled ? 'ON' : 'OFF';
+    }
+
+    function tone(frequency, duration, wave = 'sine', volume = 0.025, endFrequency = null, delay = 0) {
+      const ctx = ensureAudio();
+      if (!ctx || !masterGain) return;
+      try {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const startAt = ctx.currentTime + delay;
+        oscillator.type = wave;
+        oscillator.frequency.setValueAtTime(Math.max(1, frequency), startAt);
+        if (endFrequency !== null) {
+          oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), startAt + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), startAt + Math.min(0.012, duration / 3));
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+        oscillator.connect(gain);
+        gain.connect(masterGain);
+        oscillator.start(startAt);
+        oscillator.stop(startAt + duration + 0.025);
+        oscillator.onended = () => { try { oscillator.disconnect(); gain.disconnect(); } catch (error) {} };
+      } catch (error) {
+        // Algunos navegadores pueden bloquear el audio; el juego sigue funcionando sin sonido.
+      }
+    }
+
+    function noiseBurst(duration = 0.04, volume = 0.012, cutoff = 1200, delay = 0) {
+      const ctx = ensureAudio();
+      if (!ctx || !masterGain) return;
+      try {
+        const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+        const channel = buffer.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) {
+          const fade = 1 - (i / sampleCount);
+          channel[i] = (Math.random() * 2 - 1) * fade;
+        }
+        const source = ctx.createBufferSource();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        const startAt = ctx.currentTime + delay;
+        source.buffer = buffer;
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(cutoff, startAt);
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), startAt + Math.min(0.008, duration / 3));
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        source.start(startAt);
+        source.stop(startAt + duration + 0.015);
+        source.onended = () => { try { source.disconnect(); filter.disconnect(); gain.disconnect(); } catch (error) {} };
+      } catch (error) {}
+    }
+
+    function startReelSound() {
+      const ctx = ensureAudio();
+      if (!ctx || !masterGain) return;
+      stopReelSound();
+      try {
+        reelOscillator = ctx.createOscillator();
+        reelFilter = ctx.createBiquadFilter();
+        reelGain = ctx.createGain();
+        reelOscillator.type = 'sawtooth';
+        reelOscillator.frequency.setValueAtTime(92, ctx.currentTime);
+        reelFilter.type = 'lowpass';
+        reelFilter.frequency.setValueAtTime(210, ctx.currentTime);
+        reelGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        reelGain.gain.setTargetAtTime(0.012, ctx.currentTime, 0.055);
+        reelOscillator.connect(reelFilter);
+        reelFilter.connect(reelGain);
+        reelGain.connect(masterGain);
+        reelOscillator.start();
+      } catch (error) {
+        stopReelSound();
+      }
+    }
+
+    function stopReelSound() {
+      if (!audioContext || !reelOscillator) return;
+      const oscillator = reelOscillator;
+      const gain = reelGain;
+      reelOscillator = null;
+      reelFilter = null;
+      reelGain = null;
+      try {
+        const now = audioContext.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0.0001, now, 0.025);
+        oscillator.stop(now + 0.13);
+        oscillator.onended = () => { try { oscillator.disconnect(); gain.disconnect(); } catch (error) {} };
+      } catch (error) {}
+    }
+
+    function playSound(effect, index = 0) {
+      if (!soundEnabled) return;
+      switch (effect) {
+        case 'button':
+          noiseBurst(0.026, 0.017, 1900);
+          tone(510, 0.055, 'triangle', 0.018, 390);
+          tone(760, 0.045, 'sine', 0.009, 620, 0.018);
+          break;
+        case 'spin':
+          noiseBurst(0.16, 0.009, 540);
+          tone(175, 0.19, 'sawtooth', 0.018, 92);
+          startReelSound();
+          break;
+        case 'reel-stop':
+          noiseBurst(0.035, 0.014, 1700);
+          tone(390 + index * 48, 0.075, 'triangle', 0.024, 190 + index * 22);
+          break;
+        case 'prize':
+          tone(523, 0.16, 'sine', 0.025, 660, 0.00);
+          tone(659, 0.17, 'sine', 0.024, 784, 0.11);
+          tone(784, 0.22, 'triangle', 0.021, 880, 0.22);
+          break;
+        case 'miss':
+          tone(260, 0.14, 'triangle', 0.016, 180);
+          break;
+        case 'card':
+          noiseBurst(0.11, 0.01, 1050);
+          tone(520, 0.12, 'triangle', 0.018, 230);
+          break;
+        case 'reveal':
+          tone(690, 0.07, 'sine', 0.018, 520);
+          break;
+        case 'correct':
+          tone(587, 0.13, 'sine', 0.024, 740);
+          tone(784, 0.16, 'triangle', 0.022, 988, 0.10);
+          break;
+        case 'incorrect':
+          tone(220, 0.23, 'triangle', 0.022, 125);
+          break;
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      try { localStorage.setItem(SOUND_STORAGE_KEY, String(soundEnabled)); } catch (error) {}
+      if (soundEnabled) {
+        ensureAudio();
+        if (masterGain && audioContext) masterGain.gain.setTargetAtTime(0.72, audioContext.currentTime, 0.015);
+        playSound('button');
+      } else {
+        if (masterGain && audioContext) {
+          masterGain.gain.cancelScheduledValues(audioContext.currentTime);
+          masterGain.gain.setValueAtTime(0, audioContext.currentTime);
+        }
+        stopReelSound();
+      }
+      updateSoundControl();
+    }
+    function localDateKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+    function saveState() {
+      const data = {
+        initialized: true, points, vaultPoints, lastHourlyAt, lastDailyDate,
+        dailySessionDate, dailyLoginAt, dailyPlayedDate, playedToday, dailyRewardHours,
+        spins, wins, bestStreak,
+        bonusActive, bonusPrize, pendingReward, securedPrize, bonusStreak,
+        matrix, savedAt: Date.now()
+      };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); storageWorks = true; }
+      catch (error) { storageWorks = false; }
+      const notice = $('saveNotice');
+      if (notice) notice.textContent = storageWorks
+        ? 'Progreso guardado automáticamente en este navegador.'
+        : 'No se pudo guardar: el progreso solo durará mientras esta página siga abierta.';
+    }
+    function setGiftDisplay(kind, amount) {
+      const title = $('dailyTitle');
+      const amountLabel = $('dailyAmount');
+      const message = $('dailyMessage');
+      const status = $('dailyStatus');
+      const banner = document.querySelector('.daily-reward');
+      if (kind === 'welcome') {
+        title.textContent = 'REGALO DE BIENVENIDA';
+        amountLabel.textContent = `+${formatPoints(amount)} PUNTOS`;
+        message.textContent = 'Tu saldo inicial para empezar a jugar.';
+        status.textContent = 'PRIMER DÍA';
+        status.classList.remove('waiting');
+      } else if (kind === 'daily') {
+        title.textContent = 'REGALO DIARIO';
+        amountLabel.textContent = `+${formatPoints(amount)} PUNTOS`;
+        message.textContent = 'Tu regalo de hoy ya está añadido al saldo.';
+        status.textContent = 'ENTREGADO';
+        status.classList.remove('waiting');
+      } else {
+        title.textContent = 'REGALO DIARIO';
+        amountLabel.textContent = '100 PUNTOS';
+        message.textContent = 'Vuelve otro día para recibir el siguiente regalo.';
+        status.textContent = 'YA RECIBIDO';
+        status.classList.add('waiting');
+      }
+      if (banner) banner.setAttribute('aria-label', kind === 'already' ? 'Regalo diario ya recibido' : `Regalo de ${amount} puntos añadido`);
+    }
+    const HOUR_MS = 60 * 60 * 1000;
+    const DAILY_REWARD_LIMIT_HOURS = 6;
+    const HOURLY_REWARD_POINTS = 100;
+
+    function beginDailySession(now = Date.now()) {
+      dailySessionDate = localDateKey();
+      dailyLoginAt = now;
+      playedToday = dailyPlayedDate === dailySessionDate;
+      dailyRewardHours = 0;
+      lastDailyDate = dailySessionDate;
+      lastHourlyAt = now;
+    }
+
+    function initializeAccount() {
+      const now = Date.now();
+      const today = localDateKey();
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (error) { storageWorks = false; }
+
+      if (!saved || saved.initialized !== true) {
+        points = 500;
+        vaultPoints = 0;
+        spins = 0;
+        wins = 0;
+        bestStreak = 0;
+        beginDailySession(now);
+        currentGift = { kind: 'welcome', amount: 500 };
+        setGiftDisplay('welcome', 500);
+        saveState();
+        hourlyTimer = window.setInterval(() => accrueHourlyPoints(true), 10000);
+        return;
+      }
+
+      // Preserve the player's existing balance and game progress from V14.
+      points = Number.isFinite(saved.points) ? Math.max(0, Math.floor(saved.points)) : 500;
+      vaultPoints = Number.isFinite(saved.vaultPoints) ? Math.max(0, Math.floor(saved.vaultPoints)) : 0;
+      spins = Number.isFinite(saved.spins) ? Math.max(0, Math.floor(saved.spins)) : 0;
+      wins = Number.isFinite(saved.wins) ? Math.max(0, Math.floor(saved.wins)) : 0;
+      bestStreak = Number.isFinite(saved.bestStreak) ? Math.max(0, Math.floor(saved.bestStreak)) : 0;
+      bonusActive = saved.bonusActive === true && Number.isFinite(saved.bonusPrize) && saved.bonusPrize > 0;
+      bonusPrize = bonusActive ? Math.floor(saved.bonusPrize) : 0;
+      pendingReward = Number.isFinite(saved.pendingReward) ? Math.max(0, Math.floor(saved.pendingReward)) : 0;
+      securedPrize = bonusActive && Number.isFinite(saved.securedPrize) ? Math.max(0, Math.floor(saved.securedPrize)) : 0;
+      bonusStreak = bonusActive && Number.isFinite(saved.bonusStreak) ? Math.max(0, Math.floor(saved.bonusStreak)) : 0;
+      if (Array.isArray(saved.matrix) && saved.matrix.length === ROWS * COLS && saved.matrix.every(n => Number.isInteger(n) && n >= 0 && n < SYMBOLS.length)) {
+        matrix = saved.matrix.slice();
+      }
+
+      // Each time the game is opened, a fresh six-hour connection window begins.
+      // The daily-play requirement is retained if a spin was already made today.
+      const storedSessionDate = typeof saved.dailySessionDate === 'string' ? saved.dailySessionDate : '';
+      const storedPlayedDate = typeof saved.dailyPlayedDate === 'string'
+        ? saved.dailyPlayedDate
+        : (storedSessionDate === today && saved.playedToday === true ? today : '');
+      dailyPlayedDate = storedPlayedDate === today ? today : '';
+      beginDailySession(now);
+      playedToday = dailyPlayedDate === today;
+
+      // Legacy V14 hourly timestamps are intentionally ignored: the new rules
+      // begin with this V15 daily login window, without retroactive old bonuses.
+      accrueHourlyPoints(false);
+      if (bonusActive) {
+        bonusView.hidden = false;
+        resetCardForNewChallenge();
+        cardMessage.textContent = `Partida recuperada. Tienes ${formatPoints(bonusPrize)} puntos en juego y ${formatPoints(securedPrize)} asegurados. Elige un color para continuar.`;
+      } else {
+        bonusView.hidden = true;
+      }
+      saveState();
+      hourlyTimer = window.setInterval(() => accrueHourlyPoints(true), 10000);
+    }
+
+    function accrueHourlyPoints(announce = true) {
+      if (!playedToday || dailyPlayedDate !== localDateKey() || dailySessionDate !== localDateKey() || !dailyLoginAt) return;
+      const now = Date.now();
+      if (now < dailyLoginAt) {
+        // Handle a clock correction without granting extra hours.
+        dailyLoginAt = now;
+        dailyRewardHours = 0;
+        lastHourlyAt = now;
+        saveState();
+        return;
+      }
+
+      const windowEnd = dailyLoginAt + DAILY_REWARD_LIMIT_HOURS * HOUR_MS;
+      const countedUntil = Math.min(now, windowEnd);
+      const hoursSinceLogin = Math.max(0, Math.floor((countedUntil - dailyLoginAt) / HOUR_MS));
+      const eligibleHours = Math.min(DAILY_REWARD_LIMIT_HOURS, hoursSinceLogin);
+      const newlyEarnedHours = Math.max(0, eligibleHours - dailyRewardHours);
+      if (newlyEarnedHours < 1) return;
+
+      const reward = newlyEarnedHours * HOURLY_REWARD_POINTS;
+      points += reward;
+      dailyRewardHours = eligibleHours;
+      lastHourlyAt = dailyLoginAt + dailyRewardHours * HOUR_MS;
+      if (announce && resultLabel && !isSpinning && !bonusActive && pendingReward === 0) {
+        resultLabel.classList.add('win');
+        resultLabel.textContent = `Bono horario: +${formatPoints(reward)} puntos.`;
+      }
+      updateUI();
+      saveState();
+    }
+
+    function registerDailyPlay() {
+      const today = localDateKey();
+      if (dailySessionDate !== today) beginDailySession(Date.now());
+      if (dailyPlayedDate !== today) {
+        dailyPlayedDate = today;
+        playedToday = true;
+        // A play after the six-hour window does not unlock missed points.
+        if (Date.now() > dailyLoginAt + DAILY_REWARD_LIMIT_HOURS * HOUR_MS) {
+          dailyRewardHours = DAILY_REWARD_LIMIT_HOURS;
+          lastHourlyAt = dailyLoginAt + DAILY_REWARD_LIMIT_HOURS * HOUR_MS;
+        } else {
+          accrueHourlyPoints(true);
+        }
+        saveState();
+      }
+    }
+
+    function symbolSVG(id) {
+      const commonStart = '<svg class="symbol-art" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5a8"/><stop offset=".42" stop-color="#f9bd35"/><stop offset="1" stop-color="#a95016"/></linearGradient><linearGradient id="red" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ff9a88"/><stop offset=".4" stop-color="#ed2447"/><stop offset="1" stop-color="#8d092c"/></linearGradient><linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c4f27a"/><stop offset=".45" stop-color="#339b4b"/><stop offset="1" stop-color="#0a4b36"/></linearGradient><linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e4a8ff"/><stop offset=".5" stop-color="#883ab6"/><stop offset="1" stop-color="#42115e"/></linearGradient></defs>';
+      const end = '</svg>';
+      const art = {
+        cherry: '<g filter="url(#sh)"><path d="M49 49 C47 28 31 18 27 9 M50 48 C57 25 72 22 77 10" fill="none" stroke="#236b3c" stroke-width="5" stroke-linecap="round"/><path d="M23 13 Q38 1 43 14 Q32 25 23 13" fill="#55a84a"/><path d="M72 12 Q85 0 91 12 Q81 22 72 12" fill="#76bb4c"/><circle cx="37" cy="62" r="24" fill="url(#red)" stroke="#9b1631" stroke-width="2"/><circle cx="68" cy="65" r="23" fill="url(#red)" stroke="#9b1631" stroke-width="2"/><ellipse cx="28" cy="51" rx="8" ry="5" fill="#fff" opacity=".55"/><ellipse cx="60" cy="54" rx="7" ry="5" fill="#fff" opacity=".5"/></g>',
+        lemon: '<g filter="url(#sh)" transform="rotate(-22 50 54)"><path d="M13 53 Q23 19 52 24 Q78 18 88 51 Q75 82 48 80 Q22 86 13 53Z" fill="url(#gold)" stroke="#b77716" stroke-width="2.5"/><path d="M23 49 Q46 28 74 40" fill="none" stroke="#fff6b8" stroke-width="6" stroke-linecap="round" opacity=".7"/><path d="M48 27 Q61 10 79 16 Q68 31 48 27" fill="url(#green)" stroke="#266b37" stroke-width="2"/></g>',
+        grapes: '<g filter="url(#sh)"><path d="M48 30 Q52 11 70 12 Q80 13 83 21" fill="none" stroke="#246b3d" stroke-width="5"/><path d="M54 21 Q68 1 86 12 Q72 26 54 21" fill="url(#green)"/><g fill="url(#purple)" stroke="#4b1b70" stroke-width="1.5"><circle cx="39" cy="40" r="15"/><circle cx="62" cy="40" r="15"/><circle cx="27" cy="61" r="15"/><circle cx="50" cy="62" r="16"/><circle cx="74" cy="62" r="15"/><circle cx="39" cy="82" r="14"/><circle cx="62" cy="82" r="14"/></g><g fill="#fff" opacity=".42"><ellipse cx="34" cy="34" rx="5" ry="3"/><ellipse cx="57" cy="34" rx="5" ry="3"/><ellipse cx="22" cy="55" rx="5" ry="3"/><ellipse cx="45" cy="55" rx="5" ry="3"/></g></g>',
+        bell: '<g filter="url(#sh)"><path d="M50 10 C28 10 22 29 24 48 Q24 63 13 71 L13 78 L87 78 L87 71 Q76 62 76 48 C78 29 72 10 50 10Z" fill="url(#gold)" stroke="#9b641b" stroke-width="3"/><path d="M34 28 Q41 14 56 19" fill="none" stroke="#fff8c6" stroke-width="7" stroke-linecap="round" opacity=".6"/><path d="M43 79 Q50 94 57 79" fill="none" stroke="#8d5418" stroke-width="5"/><circle cx="50" cy="86" r="7" fill="#d68b22" stroke="#77420f" stroke-width="2"/></g>',
+        melon: '<g filter="url(#sh)"><path d="M13 70 Q50 -1 87 70 Q50 100 13 70Z" fill="url(#green)" stroke="#174d35" stroke-width="3"/><path d="M22 69 Q50 16 78 69 Q50 91 22 69Z" fill="#f04c48" stroke="#fff0ab" stroke-width="5"/><g fill="#281d2a"><ellipse cx="39" cy="63" rx="2.4" ry="5" transform="rotate(-18 39 63)"/><ellipse cx="51" cy="49" rx="2.4" ry="5"/><ellipse cx="62" cy="64" rx="2.4" ry="5" transform="rotate(18 62 64)"/><ellipse cx="50" cy="72" rx="2.3" ry="4"/></g><path d="M22 73 Q50 96 78 73" fill="none" stroke="#fff5be" stroke-width="3"/></g>',
+        seven: '<g filter="url(#sh)"><path d="M18 22 Q50 12 83 22 L77 39 Q55 54 38 85 L17 75 Q37 49 58 38 Q38 42 13 40Z" fill="url(#red)" stroke="#8e102d" stroke-width="3"/><path d="M20 24 Q48 17 75 25" fill="none" stroke="#ffd6a2" stroke-width="5" stroke-linecap="round" opacity=".7"/><path d="M22 77 Q40 52 66 36" fill="none" stroke="#fff" stroke-width="2.5" opacity=".3"/></g>'
+      };
+      return commonStart + (art[id] || art.cherry) + end;
+    }
+
+    function buildGrid() {
+      grid.innerHTML = '';
+      cells.length = 0;
+      matrix.forEach((symbolIndex, index) => {
+        const cell = document.createElement('div');
+        cell.className = 'slot-cell';
+        cell.setAttribute('aria-label', SYMBOLS[symbolIndex].name);
+        cell.innerHTML = symbolSVG(SYMBOLS[symbolIndex].id);
+        grid.appendChild(cell);
+        cells.push(cell);
+      });
+    }
+
+    function updateCell(index, symbolIndex) {
+      const symbol = SYMBOLS[symbolIndex];
+      cells[index].innerHTML = symbolSVG(symbol.id);
+      cells[index].setAttribute('aria-label', symbol.name);
+    }
+
+    function updateUI() {
+      pointsLabel.textContent = formatPoints(points);
+      $('vaultPoints').textContent = formatPoints(vaultPoints);
+      $('spinCount').textContent = formatPoints(spins);
+      $('winCount').textContent = formatPoints(wins);
+      $('bestStreak').textContent = String(bestStreak);
+      $('pendingPrize').textContent = formatPoints(bonusPrize);
+      $('securedPrize').textContent = formatPoints(securedPrize);
+      $('optionPrize').textContent = pendingReward > 0
+        ? `+${formatPoints(pendingReward)} PTS`
+        : bonusActive ? `${formatPoints(bonusPrize)} EN JUEGO` : 'SIN PREMIO';
+      $('bonusOptionText').textContent = bonusActive
+        ? 'Reto iniciado. Puedes seguir, asegurar la mitad o cobrar.'
+        : pendingReward > 0 ? 'Tienes un premio pendiente: puedes cobrarlo o arriesgarlo en el reto.'
+        : 'Cuando ganes, podrás cobrar o elegir el doble o nada.';
+      // Se permite otra tirada con premio pendiente: spin() lo cobra automáticamente.
+      spinButton.disabled = isSpinning || bonusActive || points + pendingReward < SPIN_COST;
+      resetButton.disabled = isSpinning || bonusActive;
+      startBonusButton.disabled = isSpinning || bonusActive || pendingReward <= 0;
+      collectPendingButton.disabled = isSpinning || bonusActive || pendingReward <= 0;
+      guessRedButton.disabled = !bonusActive || cardBusy || bonusPrize <= 0;
+      guessBlackButton.disabled = !bonusActive || cardBusy || bonusPrize <= 0;
+      secureHalfButton.disabled = !bonusActive || cardBusy || bonusPrize < 2;
+      vaultDepositButton.disabled = isSpinning || bonusActive || points < 100;
+      vaultWithdrawButton.disabled = isSpinning || bonusActive || vaultPoints < 100;
+      collectPrizeButton.disabled = !bonusActive || cardBusy || bonusPrize <= 0;
+    }
+
+    function makePaylines() {
+      const lines = [];
+      for (let row = 0; row < ROWS; row++) {
+        lines.push({ name: `fila ${row + 1}`, indices: Array.from({ length: COLS }, (_, col) => row * COLS + col) });
+      }
+      for (let col = 0; col < COLS; col++) {
+        lines.push({ name: `columna ${col + 1}`, indices: Array.from({ length: ROWS }, (_, row) => row * COLS + col) });
+      }
+      return lines;
+    }
+
+    function getReward(resultMatrix) {
+      const winningCells = new Set();
+      const descriptions = [];
+      let total = 0;
+
+      // Líneas rectas: solo horizontales o verticales; una línea de 4 no paga también como 3.
+      for (const line of makePaylines()) {
+        let start = 0;
+        while (start < line.indices.length) {
+          const symbolIndex = resultMatrix[line.indices[start]];
+          let end = start + 1;
+          while (end < line.indices.length && resultMatrix[line.indices[end]] === symbolIndex) end++;
+          const runLength = end - start;
+          if (runLength >= 3) {
+            const base = SYMBOLS[symbolIndex].payout;
+            const prize = base * (runLength === 4 ? 2 : 1);
+            total += prize;
+            line.indices.slice(start, end).forEach(index => winningCells.add(index));
+            descriptions.push(`${runLength} ${SYMBOLS[symbolIndex].name} en ${line.name}: +${formatPoints(prize)}`);
+          }
+          start = end;
+        }
+      }
+
+      // Cuadrados de 2 × 2: los cuatro símbolos deben ser iguales.
+      for (let row = 0; row < ROWS - 1; row++) {
+        for (let col = 0; col < COLS - 1; col++) {
+          const square = [row * COLS + col, row * COLS + col + 1, (row + 1) * COLS + col, (row + 1) * COLS + col + 1];
+          const symbolIndex = resultMatrix[square[0]];
+          if (square.every(index => resultMatrix[index] === symbolIndex)) {
+            const prize = SYMBOLS[symbolIndex].payout * 2;
+            total += prize;
+            square.forEach(index => winningCells.add(index));
+            descriptions.push(`cuadrado 2×2 de ${SYMBOLS[symbolIndex].name}: +${formatPoints(prize)}`);
+          }
+        }
+      }
+      return { points: total, winningCells, descriptions };
+    }
+
+    function clearWinningCells() { cells.forEach(cell => cell.classList.remove('winning')); }
+
+    function spin() {
+      if (isSpinning || bonusActive) return;
+
+      // Si el jugador decide seguir sin entrar en Doble o nada, el premio
+      // pendiente se ingresa primero en el saldo y después comienza el giro.
+      if (pendingReward > 0) {
+        const autoCollected = pendingReward;
+        points += autoCollected;
+        pendingReward = 0;
+        resultLabel.classList.add('win');
+        resultLabel.textContent = `Premio anterior cobrado automáticamente: +${formatPoints(autoCollected)} puntos.`;
+      }
+
+      if (points < SPIN_COST) {
+        resultLabel.classList.remove('win');
+        resultLabel.textContent = 'Premio cobrado. Necesitas al menos 20 puntos para otra tirada.';
+        updateUI();
+        saveState();
+        return;
+      }
+
+      isSpinning = true;
+      registerDailyPlay();
+      playSound('spin');
+      points -= SPIN_COST;
+      updateUI();
+      saveState();
+      resultLabel.classList.remove('win');
+      resultLabel.textContent = 'Girando la matriz…';
+      clearWinningCells();
+      matrix = Array.from({ length: ROWS * COLS }, () => randomInt(SYMBOLS.length));
+      cells.forEach(cell => cell.classList.add('spinning'));
+
+      const stoppedColumns = new Set();
+      const durations = [850, 1080, 1310, 1540];
+      rollTimer = window.setInterval(() => {
+        cells.forEach((cell, index) => {
+          const col = index % COLS;
+          if (!stoppedColumns.has(col)) updateCell(index, randomInt(SYMBOLS.length));
+        });
+      }, 75);
+
+      durations.forEach((duration, col) => {
+        const timer = window.setTimeout(() => {
+          for (let row = 0; row < ROWS; row++) {
+            const index = row * COLS + col;
+            updateCell(index, matrix[index]);
+            cells[index].classList.remove('spinning');
+          }
+          stoppedColumns.add(col);
+          playSound('reel-stop', col);
+          if (stoppedColumns.size === COLS) finishSpin();
+        }, duration);
+        stopTimers.push(timer);
+      });
+    }
+
+    function finishSpin() {
+      stopReelSound();
+      window.clearInterval(rollTimer);
+      rollTimer = null;
+      stopTimers = [];
+      spins += 1;
+      isSpinning = false;
+      const reward = getReward(matrix);
+      reward.winningCells.forEach(index => cells[index].classList.add('winning'));
+
+      if (reward.points > 0) {
+        wins += 1;
+        pendingReward = reward.points;
+        bonusPrize = 0;
+        securedPrize = 0;
+        bonusStreak = 0;
+        bonusActive = false;
+        bonusView.hidden = true;
+        resultLabel.textContent = `PREMIO +${formatPoints(reward.points)} PTS`;
+        resultLabel.classList.add('win');
+        playSound('prize');
+      } else {
+        resultLabel.textContent = 'SIN PREMIO';
+        playSound('miss');
+      }
+      updateUI();
+      saveState();
+    }
+
+    function startBonus() {
+      if (isSpinning || bonusActive || pendingReward <= 0) return;
+      bonusPrize = pendingReward;
+      pendingReward = 0;
+      securedPrize = 0;
+      bonusStreak = 0;
+      bonusActive = true;
+      cardBusy = false;
+      resetCardForNewChallenge();
+      bonusView.hidden = false;
+      cardMessage.textContent = `Tienes ${formatPoints(bonusPrize)} puntos en juego. Elige roja o negra; puedes guardar la mitad o cobrar cuando quieras.`;
+      updateUI();
+      saveState();
+    }
+
+    function collectPendingReward() {
+      if (isSpinning || bonusActive || pendingReward <= 0) return;
+      const amount = pendingReward;
+      points += amount;
+      pendingReward = 0;
+      resultLabel.classList.add('win');
+      resultLabel.textContent = `Premio cobrado: +${formatPoints(amount)} puntos. Puedes realizar otra tirada.`;
+      updateUI();
+      saveState();
+    }
+
+    function resetCardForNewChallenge() {
+      playingCard.classList.remove('flipped');
+      playingCard.setAttribute('aria-label', 'Carta boca abajo');
+      cardFront.classList.remove('red', 'black');
+      cardRank.textContent = '?';
+      cardBottom.textContent = '?';
+      cardSuit.textContent = '?';
+      cardColorLabel.textContent = 'COLOR';
+    }
+
+    function guessColor(guess) {
+      if (!bonusActive || cardBusy || bonusPrize <= 0) return;
+      cardBusy = true;
+      updateUI();
+      playingCard.classList.remove('flipped');
+
+      const color = randomInt(2) === 0 ? 'red' : 'black';
+      const suit = CARD_SUITS[color][randomInt(2)];
+      const rank = CARD_RANKS[randomInt(CARD_RANKS.length)];
+      const colorText = color === 'red' ? 'ROJA' : 'NEGRA';
+      cardRank.textContent = rank;
+      cardBottom.textContent = rank;
+      cardSuit.textContent = suit;
+      cardFront.classList.toggle('red', color === 'red');
+      cardFront.classList.toggle('black', color === 'black');
+      cardColorLabel.textContent = colorText;
+      playingCard.setAttribute('aria-label', `Carta ${colorText.toLowerCase()}, ${rank} de ${suit}`);
+      cardMessage.textContent = 'La carta se está volteando…';
+      playSound('card');
+
+      window.setTimeout(() => {
+        playingCard.classList.add('flipped');
+        playSound('reveal');
+        window.setTimeout(() => {
+          if (guess === color) {
+            playSound('correct');
+            bonusStreak += 1;
+            bonusPrize *= 2;
+                bestStreak = Math.max(bestStreak, bonusStreak);
+            cardMessage.textContent = `¡ACIERTO! La carta era ${colorText}. Premio duplicado: ${formatPoints(bonusPrize)} puntos. Puedes volver a intentarlo, guardar la mitad o guardar el premio.`;
+            cardBusy = false;
+            updateUI();
+            saveState();
+          } else {
+            playSound('incorrect');
+            const lost = bonusPrize;
+            bonusPrize = 0;
+            cardMessage.textContent = `¡FALLASTE! La carta era ${colorText}. Se pierden los ${formatPoints(lost)} puntos que seguían en juego. Los ${formatPoints(securedPrize)} asegurados se mantienen.`;
+            updateUI();
+            saveState();
+            window.setTimeout(() => endBonus(false), 2100);
+          }
+        }, 650);
+      }, 90);
+    }
+
+    function secureHalf() {
+      if (!bonusActive || cardBusy || bonusPrize < 2) return;
+      const amount = Math.floor(bonusPrize / 2);
+      if (amount < 1) return;
+      bonusPrize -= amount;
+      points += amount;
+      securedPrize += amount;
+      cardMessage.textContent = `Has asegurado ${formatPoints(amount)} puntos. Quedan ${formatPoints(bonusPrize)} en juego. Puedes volver a guardar la mitad, seguir o cobrar.`;
+      updateUI();
+      saveState();
+    }
+
+    function collectPrize() {
+      if (!bonusActive || cardBusy || bonusPrize <= 0) return;
+      const amount = bonusPrize;
+      points += amount;
+      bonusPrize = 0;
+      endBonus(true, amount);
+    }
+
+    function endBonus(collected, amount = 0) {
+      bonusActive = false;
+      cardBusy = false;
+      bonusStreak = 0;
+      bonusPrize = 0;
+      bonusView.hidden = true;
+      playingCard.classList.remove('flipped');
+      resultLabel.classList.remove('win');
+      resultLabel.textContent = collected
+        ? `Premio cobrado: +${formatPoints(amount)} puntos. ¡A seguir jugando!`
+        : `Doble o nada terminado. Los puntos que aseguraste siguen en tu saldo.`;
+      securedPrize = 0;
+      updateUI();
+      saveState();
+    }
+
+    function movePointsToVault() {
+      if (isSpinning || bonusActive || points < 100) return;
+      points -= 100;
+      vaultPoints += 100;
+      resultLabel.classList.remove('win');
+      resultLabel.textContent = '100 puntos guardados en la reserva.';
+      updateUI();
+      saveState();
+    }
+
+    function restorePointsFromVault() {
+      if (isSpinning || bonusActive || vaultPoints < 100) return;
+      vaultPoints -= 100;
+      points += 100;
+      resultLabel.classList.add('win');
+      resultLabel.textContent = '100 puntos reintegrados desde la reserva.';
+      updateUI();
+      saveState();
+    }
+
+    function resetStats() {
+      if (isSpinning || bonusActive) return;
+      spins = 0;
+      wins = 0;
+      bestStreak = 0;
+      resultLabel.classList.remove('win');
+      resultLabel.textContent = 'Estadísticas reiniciadas. Tu saldo de puntos se ha conservado.';
+      updateUI();
+      saveState();
+    }
+
+    document.addEventListener('click', event => {
+      const button = event.target && event.target.closest ? event.target.closest('button') : null;
+      if (button && button.id !== 'soundToggle' && !button.disabled) playSound('button');
+    }, true);
+    soundToggleButton.addEventListener('click', toggleSound);
+    updateSoundControl();
+
+    spinButton.addEventListener('click', spin);
+    startBonusButton.addEventListener('click', startBonus);
+    collectPendingButton.addEventListener('click', collectPendingReward);
+    resetButton.addEventListener('click', resetStats);
+    guessRedButton.addEventListener('click', () => guessColor('red'));
+    guessBlackButton.addEventListener('click', () => guessColor('black'));
+    secureHalfButton.addEventListener('click', secureHalf);
+    collectPrizeButton.addEventListener('click', collectPrize);
+    vaultDepositButton.addEventListener('click', movePointsToVault);
+    vaultWithdrawButton.addEventListener('click', restorePointsFromVault);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) accrueHourlyPoints(true); });
+    document.addEventListener('keydown', event => {
+      if (event.code !== 'Space' || event.repeat) return;
+      const target = event.target;
+      if (target && target.closest && target.closest('button, input, textarea, select, [contenteditable="true"]')) return;
+      event.preventDefault();
+      spin();
+    });
+
+    initializeAccount();
+    buildGrid();
+    updateUI();
+  </script>
+</body>
+</html>
