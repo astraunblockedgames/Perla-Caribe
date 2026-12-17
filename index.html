@@ -1566,9 +1566,57 @@
   letter-spacing: .04em;
 }
 
+
+
+/* Aviso de juego responsable: se muestra en cada entrada. */
+.disclaimer-overlay {
+  position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+  padding: 18px; background: rgba(1, 10, 20, .84); backdrop-filter: blur(7px);
+}
+.disclaimer-card {
+  width: min(520px, 100%); padding: 24px 22px; border: 2px solid #ffd76e;
+  border-radius: 18px; color: #f5fbff; text-align: center;
+  background: linear-gradient(155deg, #08435a, #031b30 72%);
+  box-shadow: 0 18px 55px rgba(0,0,0,.58), inset 0 1px rgba(255,255,255,.16);
+}
+.disclaimer-card h2 { margin: 0 0 12px; color: #ffe48b; font: 900 1.35rem/1.2 Georgia, serif; }
+.disclaimer-card p { margin: 9px 0; color: #e0f5f8; font-size: .94rem; line-height: 1.55; }
+.disclaimer-card .disclaimer-highlight { color: #9fffe0; font-weight: 900; }
+.disclaimer-card button { margin-top: 12px; min-height: 44px; padding: 10px 22px; border: 1px solid #fff1b5;
+  border-radius: 9px; color: #09263a; background: linear-gradient(180deg, #fff1a9, #f3b83c);
+  font-weight: 950; cursor: pointer; box-shadow: 0 4px 0 #80551b; }
+.disclaimer-card button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+
+/* Indicador flotante del premio en el centro de la pantalla. */
+.reward-popup {
+  position: fixed; left: 50%; top: 50%; z-index: 9998;
+  transform: translate(-50%, -50%) scale(.82); opacity: 0;
+  pointer-events: none; padding: 9px 18px; border-radius: 12px;
+  border: 1px solid rgba(255,235,150,.8);
+  color: #fff3a6; background: rgba(3, 25, 38, .92);
+  box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 18px rgba(255,205,65,.25);
+  font: 950 clamp(1.15rem, 3vw, 1.65rem)/1.1 ui-monospace, monospace;
+  letter-spacing: .03em; text-align: center; white-space: nowrap;
+}
+.reward-popup.show { animation: reward-pop 1.65s ease-out forwards; }
+@keyframes reward-pop {
+  0% { opacity: 0; transform: translate(-50%, -42%) scale(.78); }
+  14% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  72% { opacity: 1; transform: translate(-50%, -56%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -66%) scale(.96); }
+}
   </style>
 </head>
 <body>
+  <div class="disclaimer-overlay" id="disclaimerOverlay" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
+    <div class="disclaimer-card">
+      <h2 id="disclaimerTitle">Aviso importante</h2>
+      <p><strong>Perla Caribe es únicamente un videojuego de entretenimiento.</strong> Los puntos y las monedas que aparecen dentro del juego son ficticios.</p>
+      <p class="disclaimer-highlight">No se utiliza dinero real para jugar y los puntos no representan dinero ni ganancias reales.</p>
+      <p>No apuestes dinero real pensando que puedes recuperarlo aquí. Recuerda jugar con responsabilidad, hacer descansos y dejar de jugar si deja de ser divertido.</p>
+      <button id="acceptDisclaimer" type="button">ENTENDIDO, ENTRAR AL JUEGO</button>
+    </div>
+  </div>
   <main class="scene">
     <section class="cabinet" aria-label="Máquina recreativa Perla Caribe">
       <div class="topper" aria-hidden="true">
@@ -1696,6 +1744,8 @@
   <div id="shopMessage" class="shop-message" aria-live="polite">1 € = 100 pts · Solo se usa la reserva.</div>
 </aside>  
 
+  <div id="rewardPopup" class="reward-popup" aria-live="polite" aria-atomic="true"></div>
+
   <script>
     'use strict';
 
@@ -1720,6 +1770,8 @@
     const spinButton = $('spin');
     const resetButton = $('reset');
     const resultLabel = $('result');
+    const rewardPopup = $('rewardPopup');
+    let rewardPopupTimer = null;
     const slotView = $('slotView');
     const bonusView = $('bonusView');
     const playingCard = $('playingCard');
@@ -2308,8 +2360,17 @@
         bonusStreak = 0;
         bonusActive = false;
         bonusView.hidden = true;
-        resultLabel.textContent = `PREMIO +${formatPoints(reward.points)} PTS`;
+        const rewardDetails = reward.descriptions.join(' · ');
+        resultLabel.textContent = `${rewardDetails} · TOTAL: +${formatPoints(reward.points)} PTS (pendientes de cobrar)`;
         resultLabel.classList.add('win');
+        if (rewardPopup) {
+          rewardPopup.textContent = `+${formatPoints(reward.points)} PTS`;
+          rewardPopup.classList.remove('show');
+          void rewardPopup.offsetWidth;
+          rewardPopup.classList.add('show');
+          if (rewardPopupTimer) window.clearTimeout(rewardPopupTimer);
+          rewardPopupTimer = window.setTimeout(() => rewardPopup.classList.remove('show'), 1700);
+        }
         playSound('prize');
       } else {
         resultLabel.textContent = 'SIN PREMIO';
@@ -2493,6 +2554,14 @@
       event.preventDefault();
       spin();
     });
+
+    const disclaimerOverlay = document.getElementById('disclaimerOverlay');
+    const acceptDisclaimer = document.getElementById('acceptDisclaimer');
+    if (acceptDisclaimer && disclaimerOverlay) {
+      acceptDisclaimer.addEventListener('click', () => {
+        disclaimerOverlay.hidden = true;
+      });
+    }
 
     initializeAccount();
     buildGrid();
