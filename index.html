@@ -1554,6 +1554,18 @@
   .shop-message { font-size: .46rem; }
 }
 
+.shop-reserve {
+  margin: 0 0 6px;
+  padding: 5px 6px;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 6px;
+  background: rgba(0,15,25,.45);
+  color: #ffe48b;
+  font: 900 .52rem/1.1 ui-monospace, monospace;
+  text-align: center;
+  letter-spacing: .04em;
+}
+
   </style>
 </head>
 <body>
@@ -1676,12 +1688,13 @@
     <div class="pedestal" aria-hidden="true"><div class="coin-return"></div><div class="pedestal-brand">PERLA CARIBE · PUNTOS VIRTUALES</div></div>
   </main>
 
-  <aside class="shop-panel" aria-label="Tienda de códigos">
+<aside class="shop-panel" aria-label="Tienda de códigos">
   <h3>TIENDA · CÓDIGOS</h3>
-  <button id="buyCommon" type="button">COMÚN · 10 pts</button>
-  <button id="buyEpic" type="button" class="epic">ÉPICO · 50 pts</button>
-  <div id="shopMessage" class="shop-message" aria-live="polite">Elige un código.</div>
-</aside>
+  <div id="shopReserve" class="shop-reserve">RESERVA: 0 pts (0 €)</div>
+  <button id="buyCommon" type="button">COMÚN · 10 €</button>
+  <button id="buyEpic" type="button" class="epic">ÉPICO · 50 €</button>
+  <div id="shopMessage" class="shop-message" aria-live="polite">1 € = 100 pts · Solo se usa la reserva.</div>
+</aside>  
 
   <script>
     'use strict';
@@ -2027,7 +2040,6 @@
         spins = 0;
         wins = 0;
         bestStreak = 0;
-        beginDailySession(now);
         currentGift = { kind: 'welcome', amount: 500 };
         setGiftDisplay('welcome', 500);
         saveState();
@@ -2050,18 +2062,10 @@
         matrix = saved.matrix.slice();
       }
 
-      // Each time the game is opened, a fresh six-hour connection window begins.
-      // The daily-play requirement is retained if a spin was already made today.
-      const storedSessionDate = typeof saved.dailySessionDate === 'string' ? saved.dailySessionDate : '';
-      const storedPlayedDate = typeof saved.dailyPlayedDate === 'string'
-        ? saved.dailyPlayedDate
-        : (storedSessionDate === today && saved.playedToday === true ? today : '');
-      dailyPlayedDate = storedPlayedDate === today ? today : '';
-      beginDailySession(now);
-      playedToday = dailyPlayedDate === today;
-
-      // Legacy V14 hourly timestamps are intentionally ignored: the new rules
-      // begin with this V15 daily login window, without retroactive old bonuses.
+      lastHourlyAt = Number.isFinite(saved.lastHourlyAt) ? saved.lastHourlyAt : 0;
+      dailyRewardHours = Number.isFinite(saved.dailyRewardHours)
+        ? Math.max(0, Math.min(DAILY_REWARD_LIMIT_HOURS, Math.floor(saved.dailyRewardHours)))
+        : 0;
       accrueHourlyPoints(false);
       if (bonusActive) {
         bonusView.hidden = false;
@@ -2075,51 +2079,43 @@
     }
 
     function accrueHourlyPoints(announce = true) {
-      if (!playedToday || dailyPlayedDate !== localDateKey() || dailySessionDate !== localDateKey() || !dailyLoginAt) return;
+      if (!lastHourlyAt) return; // aún no ha habido ninguna tirada
       const now = Date.now();
-      if (now < dailyLoginAt) {
-        // Handle a clock correction without granting extra hours.
-        dailyLoginAt = now;
-        dailyRewardHours = 0;
+      if (now < lastHourlyAt) {
+        // El reloj del sistema retrocedió: reiniciamos sin pagar
         lastHourlyAt = now;
+        dailyRewardHours = 0;
         saveState();
         return;
       }
+      const totalHours = Math.min(
+        DAILY_REWARD_LIMIT_HOURS,
+        Math.floor((now - lastHourlyAt) / HOUR_MS)
+      );
+      const newHours = Math.max(0, totalHours - dailyRewardHours);
+      if (newHours < 1) return;
 
-      const windowEnd = dailyLoginAt + DAILY_REWARD_LIMIT_HOURS * HOUR_MS;
-      const countedUntil = Math.min(now, windowEnd);
-      const hoursSinceLogin = Math.max(0, Math.floor((countedUntil - dailyLoginAt) / HOUR_MS));
-      const eligibleHours = Math.min(DAILY_REWARD_LIMIT_HOURS, hoursSinceLogin);
-      const newlyEarnedHours = Math.max(0, eligibleHours - dailyRewardHours);
-      if (newlyEarnedHours < 1) return;
-
-      const reward = newlyEarnedHours * HOURLY_REWARD_POINTS;
+      const reward = newHours * HOURLY_REWARD_POINTS;
       points += reward;
-      dailyRewardHours = eligibleHours;
-      lastHourlyAt = dailyLoginAt + dailyRewardHours * HOUR_MS;
+      dailyRewardHours = totalHours;
+
       if (announce && resultLabel && !isSpinning && !bonusActive && pendingReward === 0) {
         resultLabel.classList.add('win');
-        resultLabel.textContent = `Bono horario: +${formatPoints(reward)} puntos.`;
+        resultLabel.textContent = `Bono por tiempo: +${formatPoints(reward)} pts (${newHours} h).`;
       }
       updateUI();
       saveState();
     }
 
     function registerDailyPlay() {
-      const today = localDateKey();
-      if (dailySessionDate !== today) beginDailySession(Date.now());
-      if (dailyPlayedDate !== today) {
-        dailyPlayedDate = today;
-        playedToday = true;
-        // A play after the six-hour window does not unlock missed points.
-        if (Date.now() > dailyLoginAt + DAILY_REWARD_LIMIT_HOURS * HOUR_MS) {
-          dailyRewardHours = DAILY_REWARD_LIMIT_HOURS;
-          lastHourlyAt = dailyLoginAt + DAILY_REWARD_LIMIT_HOURS * HOUR_MS;
-        } else {
-          accrueHourlyPoints(true);
-        }
-        saveState();
+      // Al girar: si no hay ventana activa o la anterior ya expiró (>=6h), abrimos una nueva.
+      const now = Date.now();
+      const expired = !lastHourlyAt || (now - lastHourlyAt) >= DAILY_REWARD_LIMIT_HOURS * HOUR_MS;
+      if (expired) {
+        lastHourlyAt = now;
+        dailyRewardHours = 0;
       }
+      saveState();
     }
 
     function symbolSVG(id) {
@@ -2238,6 +2234,7 @@
 
     function spin() {
       if (isSpinning || bonusActive) return;
+      registerDailyPlay();
 
       // Si el jugador decide seguir sin entrar en Doble o nada, el premio
       // pendiente se ingresa primero en el saldo y después comienza el giro.
@@ -2501,9 +2498,10 @@
     buildGrid();
     updateUI();
 
-    // === TIENDA DE CÓDIGOS (V16) ===
+// === TIENDA DE CÓDIGOS (V16.1) — solo reserva, 1 € = 100 pts ===
 const SHOP_API = 'https://code-server.perla-sky-codes.workers.dev';
-const SHOP_PRICES = { common: 10, epic: 50 };
+const SHOP_PRICES = { common: 1000, epic: 5000 }; // en puntos (10 € / 50 €)
+const SHOP_PRICES_EUR = { common: 10, epic: 50 };
 
 function showShopMessage(text, kind) {
   const el = document.getElementById('shopMessage');
@@ -2512,16 +2510,32 @@ function showShopMessage(text, kind) {
   el.className = 'shop-message' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : '');
 }
 
+function updateShopReserve() {
+  const el = document.getElementById('shopReserve');
+  if (!el) return;
+  const euros = (vaultPoints / 100).toLocaleString('es-ES', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  });
+  el.textContent = `RESERVA: ${formatPoints(vaultPoints)} pts (${euros} €)`;
+}
+
 async function buyShopCode(tier) {
   const price = SHOP_PRICES[tier];
-  if (typeof points === 'undefined' || points < price) {
-    showShopMessage(`Necesitas ${price} pts. Tienes ${formatPoints(points)}.`, 'err');
+  const priceEur = SHOP_PRICES_EUR[tier];
+  if (typeof vaultPoints === 'undefined' || vaultPoints < price) {
+    showShopMessage(
+      `Necesitas ${priceEur} € (${price} pts en reserva). Tienes ${formatPoints(vaultPoints)} pts.`,
+      'err'
+    );
     return;
   }
+
   const btnCommon = document.getElementById('buyCommon');
   const btnEpic = document.getElementById('buyEpic');
   btnCommon.disabled = btnEpic.disabled = true;
   showShopMessage('Contactando con el servidor...', '');
+
   try {
     const res = await fetch(SHOP_API + '/api/purchase', {
       method: 'POST',
@@ -2529,11 +2543,18 @@ async function buyShopCode(tier) {
       body: JSON.stringify({ tier }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { showShopMessage(data.message || 'Error al comprar', 'err'); return; }
-    points -= price;
+    if (!res.ok) {
+      showShopMessage(data.message || 'Error al comprar', 'err');
+      return;
+    }
+    vaultPoints -= price;
     saveState();
     updateUI();
-    showShopMessage(`CÓDIGO ${tier === 'epic' ? 'ÉPICO' : 'COMÚN'}:\n${data.code}`, 'ok');
+    updateShopReserve();
+    showShopMessage(
+      `CÓDIGO ${tier === 'epic' ? 'ÉPICO' : 'COMÚN'} (${priceEur} €):\n${data.code}`,
+      'ok'
+    );
   } catch (err) {
     showShopMessage('Sin conexión. Reintenta.', 'err');
   } finally {
@@ -2543,6 +2564,9 @@ async function buyShopCode(tier) {
 
 document.getElementById('buyCommon').addEventListener('click', () => buyShopCode('common'));
 document.getElementById('buyEpic').addEventListener('click', () => buyShopCode('epic'));
+document.getElementById('vaultDeposit')?.addEventListener('click', () => setTimeout(updateShopReserve, 0));
+document.getElementById('vaultWithdraw')?.addEventListener('click', () => setTimeout(updateShopReserve, 0));
+updateShopReserve();
 
   </script>
 </body>
