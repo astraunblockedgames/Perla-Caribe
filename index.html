@@ -1511,6 +1511,49 @@
       .mini-action { min-height: 31px; font-size: .49rem !important; padding: 3px 3px; }
     }
 
+/* V16 — Tienda de códigos */
+.shop-panel {
+  position: fixed; top: 50%; right: 12px; transform: translateY(-50%);
+  z-index: 40; width: min(190px, 26vw); padding: 10px 9px 11px;
+  border: 2px solid #ffd76e; border-radius: 12px;
+  background: linear-gradient(160deg, #043048, #021c30);
+  box-shadow: 0 0 0 1px #0b5b79, 0 8px 0 #031c30, 0 14px 24px rgba(0,0,0,.45),
+              inset 0 1px 2px rgba(255,255,255,.18);
+  color: #e6fbff; font-family: Inter, system-ui, sans-serif;
+}
+.shop-panel h3 {
+  margin: 0 0 8px; color: #ffe48b; font: 900 .72rem/1.1 Georgia, serif;
+  letter-spacing: .14em; text-align: center; text-shadow: 0 1px 3px #5b1a00;
+}
+.shop-panel button {
+  width: 100%; min-height: 44px; margin-bottom: 6px; padding: 6px;
+  border: 1px solid rgba(255,255,255,.5); border-bottom: 3px solid rgba(0,0,0,.45);
+  border-radius: 8px; color: #07253a;
+  background: linear-gradient(180deg, #d6fff1, #4ebd9d);
+  font: 950 .62rem/1.1 system-ui, sans-serif; cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0,0,0,.35), inset 0 1px 2px rgba(255,255,255,.75);
+}
+.shop-panel button.epic {
+  color: #fff; background: linear-gradient(180deg, #ffd77b, #b0711a);
+  border-bottom-color: #6b4411;
+}
+.shop-panel button:disabled { opacity: .4; filter: saturate(.5); cursor: not-allowed; }
+.shop-message {
+  margin-top: 8px; min-height: 3.6em; padding: 6px;
+  border: 1px dashed rgba(255,255,255,.35); border-radius: 6px;
+  background: rgba(0,15,25,.55); color: #b8e9ee;
+  font: 900 .55rem/1.3 ui-monospace, monospace; text-align: center;
+  word-break: break-all; letter-spacing: .04em;
+}
+.shop-message.ok  { color: #b8ffdc; border-color: rgba(120,255,180,.5); }
+.shop-message.err { color: #ffb8c0; border-color: rgba(255,120,140,.5); }
+@media (max-width: 700px) {
+  .shop-panel { width: min(150px, 34vw); right: 4px; padding: 8px 6px; }
+  .shop-panel h3 { font-size: .58rem; }
+  .shop-panel button { font-size: .52rem; min-height: 38px; }
+  .shop-message { font-size: .46rem; }
+}
+
   </style>
 </head>
 <body>
@@ -1632,6 +1675,13 @@
     </section>
     <div class="pedestal" aria-hidden="true"><div class="coin-return"></div><div class="pedestal-brand">PERLA CARIBE · PUNTOS VIRTUALES</div></div>
   </main>
+
+  <aside class="shop-panel" aria-label="Tienda de códigos">
+  <h3>TIENDA · CÓDIGOS</h3>
+  <button id="buyCommon" type="button">COMÚN · 10 pts</button>
+  <button id="buyEpic" type="button" class="epic">ÉPICO · 50 pts</button>
+  <div id="shopMessage" class="shop-message" aria-live="polite">Elige un código.</div>
+</aside>
 
   <script>
     'use strict';
@@ -2450,6 +2500,50 @@
     initializeAccount();
     buildGrid();
     updateUI();
+
+    // === TIENDA DE CÓDIGOS (V16) ===
+const SHOP_API = 'https://code-server.perla-sky-codes.workers.dev';
+const SHOP_PRICES = { common: 10, epic: 50 };
+
+function showShopMessage(text, kind) {
+  const el = document.getElementById('shopMessage');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'shop-message' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : '');
+}
+
+async function buyShopCode(tier) {
+  const price = SHOP_PRICES[tier];
+  if (typeof points === 'undefined' || points < price) {
+    showShopMessage(`Necesitas ${price} pts. Tienes ${formatPoints(points)}.`, 'err');
+    return;
+  }
+  const btnCommon = document.getElementById('buyCommon');
+  const btnEpic = document.getElementById('buyEpic');
+  btnCommon.disabled = btnEpic.disabled = true;
+  showShopMessage('Contactando con el servidor...', '');
+  try {
+    const res = await fetch(SHOP_API + '/api/purchase', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tier }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showShopMessage(data.message || 'Error al comprar', 'err'); return; }
+    points -= price;
+    saveState();
+    updateUI();
+    showShopMessage(`CÓDIGO ${tier === 'epic' ? 'ÉPICO' : 'COMÚN'}:\n${data.code}`, 'ok');
+  } catch (err) {
+    showShopMessage('Sin conexión. Reintenta.', 'err');
+  } finally {
+    btnCommon.disabled = btnEpic.disabled = false;
+  }
+}
+
+document.getElementById('buyCommon').addEventListener('click', () => buyShopCode('common'));
+document.getElementById('buyEpic').addEventListener('click', () => buyShopCode('epic'));
+
   </script>
 </body>
 </html>
